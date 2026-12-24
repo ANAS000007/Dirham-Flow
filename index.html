@@ -1,0 +1,2770 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0a1611" />
+  <link rel="stylesheet" href="app.css" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%20%3E%3Crect%20x%3D%2210%22%20y%3D%2210%22%20width%3D%2244%22%20height%3D%2244%22%20rx%3D%225%22%20fill%3D%22%23ddb86a%22/%3E%3Crect%20x%3D%2210%22%20y%3D%2210%22%20width%3D%2244%22%20height%3D%2244%22%20rx%3D%225%22%20fill%3D%22%23ddb86a%22%20transform%3D%22rotate%2845%2032%2032%29%22/%3E%3Cpath%20d%3D%22M22%2018h9c9%200%2015%206%2015%2014s-6%2014-15%2014h-9z%22%20fill%3D%22%2313261e%22/%3E%3Cpath%20d%3D%22M26%2034c3-4%206-4%208-2s5%202%208-2%22%20fill%3D%22none%22%20stroke%3D%22%23ddb86a%22%20stroke-width%3D%223.5%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E" />
+  <title>DirhamFlow — Personal Budget & Friend Loan Tracker</title>
+  <script src="chart.js"></script>
+  <script src="lucide.js"></script>
+  <style>
+    body {
+      font-family: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.28); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.48); }
+
+    /* Modal smooth entrance */
+    .modal-overlay {
+      backdrop-filter: blur(6px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+    .modal-overlay.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .modal-panel {
+      transform: translateY(12px) scale(0.97);
+      opacity: 0;
+      transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.22s ease;
+    }
+    .modal-overlay.open .modal-panel {
+      transform: translateY(0) scale(1);
+      opacity: 1;
+    }
+
+    /* Pulse highlight when ATM transfer or update happens */
+    @keyframes softPulse {
+      0% { box-shadow: 0 0 0 0 rgba(199, 154, 69, 0.45); }
+      70% { box-shadow: 0 0 0 12px rgba(199, 154, 69, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(199, 154, 69, 0); }
+    }
+    .pulse-ring {
+      animation: softPulse 0.9s ease-out;
+    }
+
+    /* Toast slide-up */
+    .toast-box {
+      transform: translateY(16px);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease;
+    }
+    .toast-box.show {
+      transform: translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    button, select, input { font-family: inherit; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 2px solid #c79a45; outline-offset: 2px; }
+    .icon-btn { width:36px; height:36px; display:inline-flex; align-items:center; justify-content:center; border-radius:999px; color:#64748b; flex-shrink:0; }
+    .icon-btn:hover { background:rgba(148,163,184,.18); }
+    .dark .icon-btn { color:#94a3b8; }
+    .top-tab { padding:8px 14px; border-radius:999px; font-size:14px; font-weight:600; color:#64748b; }
+    .dark .top-tab { color:#94a3b8; }
+    .top-tab[aria-current="page"] { background:#13261e; color:#f1e7d0; }
+    .dark .top-tab[aria-current="page"] { background:#ddb86a; color:#0a1611; }
+    .bottom-tab { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; font-size:11px; font-weight:600; color:#64748b; min-height:58px; }
+    .dark .bottom-tab { color:#94a3b8; }
+    .bottom-tab[aria-current="page"] { color:#7d5a17; }
+    .dark .bottom-tab[aria-current="page"] { color:#ddb86a; }
+    .chip { padding:8px 14px; border-radius:999px; font-size:13px; font-weight:600; border:1px solid rgba(148,163,184,.35); white-space:nowrap; }
+    .chip[aria-pressed="true"] { background:#13261e; color:#f1e7d0; border-color:#13261e; }
+    .dark .chip[aria-pressed="true"] { background:#ddb86a; color:#0a1611; border-color:#ddb86a; }
+    input:not([type=checkbox]):not([type=radio]), select { font-size:16px !important; min-width:0; }
+    input[name]:focus-visible + div { outline:2px solid #c79a45; outline-offset:2px; }
+    @media (max-width: 639px) {
+      .modal-overlay { align-items:flex-end; padding:0; }
+      .modal-panel { border-radius:24px 24px 0 0 !important; max-width:none !important; max-height:92dvh; overflow-y:auto; padding-bottom:calc(24px + env(safe-area-inset-bottom)) !important; }
+    }
+    input[type=number]::-webkit-inner-spin-button { -webkit-appearance:none; margin:0; }
+    input[type=number] { -moz-appearance:textfield; appearance:textfield; }
+    #txSubmitBtn { position:sticky; bottom:0; box-shadow:0 0 0 8px #f1e7d0; }
+    .dark #txSubmitBtn { box-shadow:0 0 0 8px #13261e; }
+    @media (max-width: 359px) { #tab-overview .grid-cols-4 span { font-size:11px; } }
+    @media (prefers-reduced-motion: reduce) { * { animation:none !important; transition:none !important; } }
+    .modal-overlay { visibility:hidden; transition:opacity .22s ease, visibility 0s .22s; }
+    .modal-overlay.open { visibility:visible; transition:opacity .22s ease; }
+
+    h1, h2, h3.display, .money, [id^="kpiSafe"], #kpiBankTotal, #kpiWalletCash, #kpiDebtOwed, #periodFreelance, #periodSalary, #periodExpenses, .modal-panel h3 { font-family:'Fraunces', Georgia, serif; font-variant-numeric: lining-nums tabular-nums; }
+    body { color-scheme: light; }
+    .dark body { color-scheme: dark; background-image: radial-gradient(ellipse 80% 45% at 50% -10%, rgba(199,154,69,.13), transparent 70%); }
+    .dark .text-slate-500 { color:#98a68f; }
+    .hero { position:relative; overflow:hidden; border-color:rgba(199,154,69,.55) !important; }
+    .hero::before { content:''; position:absolute; inset:0; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' fill='none' stroke='%23c79a45' stroke-opacity='.16'%3E%3Cpath d='M16 16h24v24H16z M28 11l17 17-17 17-17-17z M0 28h11 M45 28h11 M28 0v11 M28 45v11'/%3E%3C/svg%3E"); -webkit-mask-image:linear-gradient(225deg,#000,transparent 55%); mask-image:linear-gradient(225deg,#000,transparent 55%); pointer-events:none; }
+    .hero > * { position:relative; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-300">
+  <!-- Demo Data Banner -->
+  <div id="demoBanner" class="hidden bg-amber-500/10 border-b border-amber-500/20 text-amber-800 dark:text-amber-200 px-4 py-2.5 text-xs sm:text-sm">
+    <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <i data-lucide="sparkles" class="w-4 h-4 shrink-0 text-amber-500"></i>
+        <span><strong>Sample data loaded</strong> — try ATM Cash Out or partial repayments, then clear when ready.</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btnClearDemo" class="px-3 py-1 rounded-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs transition active:scale-95 cursor-pointer">
+          Clear &amp; Start Fresh (0 DH)
+        </button>
+        <button id="btnDismissDemo" class="p-1 rounded-full hover:bg-amber-500/20 transition cursor-pointer" title="Dismiss banner">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-950/90 backdrop-blur-xl border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" class="w-10 h-10 shrink-0" aria-hidden="true"><rect x="10" y="10" width="44" height="44" rx="5" fill="#ddb86a"/><rect x="10" y="10" width="44" height="44" rx="5" fill="#ddb86a" transform="rotate(45 32 32)"/><path d="M22 18h9c9 0 15 6 15 14s-6 14-15 14h-9z" fill="#13261e"/><path d="M26 34c3-4 6-4 8-2s5 2 8-2" fill="none" stroke="#ddb86a" stroke-width="3.5" stroke-linecap="round"/></svg>
+        <h1 class="text-xl font-semibold tracking-tight">Dirham<span class="text-amber-600 dark:text-amber-400">Flow</span></h1>
+      </div>
+      <nav class="hidden sm:flex items-center gap-1" aria-label="Sections"><button data-tab="overview" class="nav-tab top-tab">Home</button><button data-tab="transactions" class="nav-tab top-tab">Activity</button><button data-tab="loans" class="nav-tab top-tab">Loans</button><button data-tab="savings" class="nav-tab top-tab">Plans</button></nav>
+      <div class="flex items-center gap-1">
+        <button id="btnOpenBackup" class="icon-btn" aria-label="Data and backup" title="Data and backup"><i data-lucide="database" class="w-4 h-4"></i></button>
+        <button id="btnToggleTheme" class="icon-btn" aria-label="Toggle light or dark theme">
+          <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i><i data-lucide="moon" class="w-4 h-4 block dark:hidden"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+  <nav class="sm:hidden fixed bottom-0 inset-x-0 z-40 grid grid-cols-5 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800" style="padding-bottom:env(safe-area-inset-bottom)" aria-label="Sections"><button data-tab="overview" class="nav-tab bottom-tab"><span class="relative"><i data-lucide="house" class="w-5 h-5"></i></span>Home</button><button data-tab="transactions" class="nav-tab bottom-tab"><span class="relative"><i data-lucide="list" class="w-5 h-5"></i></span>Activity</button><button id="btnFab" class="flex items-center justify-center" aria-label="Add expense or income"><span class="w-14 h-14 -mt-5 rounded-full bg-amber-400 text-slate-950 shadow-lg flex items-center justify-center"><i data-lucide="plus" class="w-6 h-6"></i></span></button><button data-tab="loans" class="nav-tab bottom-tab"><span class="relative"><i data-lucide="users" class="w-5 h-5"></i><span id="navLoanBadge" class="hidden absolute -top-1 -right-3 px-1.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-bold">0</span></span>Loans</button><button data-tab="savings" class="nav-tab bottom-tab"><span class="relative"><i data-lucide="calendar-check" class="w-5 h-5"></i></span>Plans</button></nav>
+
+  <!-- Main Spacious Content -->
+  <main class="max-w-5xl mx-auto px-4 sm:px-6 pt-5 pb-28 sm:py-8">
+    <!-- ==================== OVERVIEW TAB ==================== -->
+    <section id="tab-overview" class="tab-panel space-y-4 sm:space-y-5">
+  <div class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm p-5 sm:p-6 hero">
+    <div class="grid md:grid-cols-2 gap-5 md:gap-10 md:items-center">
+      <div>
+        <div class="text-sm font-semibold text-emerald-600 dark:text-emerald-400">Safe to spend right now</div>
+        <div id="kpiSafeToSpend" class="text-5xl font-semibold tabular-nums mt-1">0 DH</div>
+      </div>
+      <div class="text-sm text-slate-500 dark:text-slate-400 space-y-1">
+        <div class="flex justify-between gap-3"><span>Bank + wallet</span><span id="kpiTotalOnHand" class="font-semibold tabular-nums text-slate-800 dark:text-slate-200"></span></div><div class="flex justify-between gap-3"><span>Minus what you owe friends</span><span id="kpiMinusDebt" class="font-semibold tabular-nums text-slate-800 dark:text-slate-200"></span></div>
+        <div id="commitRow" class="flex justify-between gap-3"><span>Fees due later, not yet deducted</span><span id="kpiCommitted" class="font-semibold tabular-nums text-amber-600 dark:text-amber-400"></span></div>
+        <div id="goalsRow" class="pt-2 mt-2 border-t border-slate-200 dark:border-slate-800"><div class="flex justify-between gap-3"><span>Left if you keep your savings aside</span><span id="kpiAfterGoals" class="font-semibold tabular-nums text-slate-800 dark:text-slate-200"></span></div></div>
+      </div>
+    </div>
+    <div class="grid grid-cols-4 gap-2 sm:gap-3 mt-5">
+      <button id="btnAddExpense" class="inline-flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-2 px-2 sm:px-4 py-3 rounded-2xl text-xs sm:text-sm font-semibold bg-rose-600 hover:bg-rose-500 text-white"><i data-lucide="minus" class="w-5 h-5 sm:w-4 sm:h-4"></i><span>Expense</span></button>
+      <button id="btnAddIncome" class="inline-flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-2 px-2 sm:px-4 py-3 rounded-2xl text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white"><i data-lucide="plus" class="w-5 h-5 sm:w-4 sm:h-4"></i><span>Income</span></button>
+      <button id="btnOpenAtm" class="inline-flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-2 px-2 sm:px-4 py-3 rounded-2xl text-xs sm:text-sm font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700"><i data-lucide="banknote" class="w-5 h-5 sm:w-4 sm:h-4"></i><span>ATM</span></button>
+      <button id="btnAddLoan" class="inline-flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-2 px-2 sm:px-4 py-3 rounded-2xl text-xs sm:text-sm font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700"><i data-lucide="users" class="w-5 h-5 sm:w-4 sm:h-4"></i><span>Loan</span></button>
+    </div>
+  </div>
+
+  <div class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm p-5">
+    <div class="flex items-center justify-between gap-2"><h2 class="text-lg font-semibold">Big payments ahead</h2><button data-new-plan class="chip">+ Add plan</button></div>
+    <div id="homeCommitments" class="mt-3"></div>
+  </div>
+
+  <div class="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-5">
+    <div id="cardBank" class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm p-4 sm:p-5 flex flex-col">
+  <div class="flex items-center gap-2 text-sm font-semibold text-slate-500 dark:text-slate-400"><i data-lucide="landmark" class="w-4 h-4 text-sky-500"></i>Bank</div>
+  <div id="kpiBankTotal" class="text-2xl font-bold tabular-nums mt-2">0 DH</div>
+  <div class="text-xs text-slate-500 dark:text-slate-400 mt-1 space-y-0.5 flex-1"><div><span id="kpiBankWithdrawable"></span> at ATM</div><div><span id="kpiBankCardOnly"></span> card only</div></div>
+  <button data-sync-account="bank" class="self-start mt-3 -mb-1 py-1.5 text-xs font-semibold text-sky-600 dark:text-sky-400 hover:underline">Correct balance</button>
+</div>
+    <div id="cardWallet" class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm p-4 sm:p-5 flex flex-col">
+  <div class="flex items-center gap-2 text-sm font-semibold text-slate-500 dark:text-slate-400"><i data-lucide="coins" class="w-4 h-4 text-teal-500"></i>Wallet</div>
+  <div id="kpiWalletCash" class="text-2xl font-bold tabular-nums mt-2">0 DH</div>
+  <div class="text-xs text-slate-500 dark:text-slate-400 mt-1 space-y-0.5 flex-1"><div>Cash in hand</div><div><span id="kpiReachableCash"></span> with ATM</div></div>
+  <button data-sync-account="cash" class="self-start mt-3 -mb-1 py-1.5 text-xs font-semibold text-sky-600 dark:text-sky-400 hover:underline">Correct balance</button>
+</div>
+    <div id="cardDebt" class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm p-4 sm:p-5 col-span-2 md:col-span-1 flex flex-col">
+      <div class="flex items-center gap-2 text-sm font-semibold text-slate-500 dark:text-slate-400"><i data-lucide="handshake" class="w-4 h-4 text-amber-500"></i>You owe friends</div>
+      <div id="kpiDebtOwed" class="text-2xl font-bold tabular-nums mt-2 text-amber-600 dark:text-amber-400">0 DH</div>
+      <div class="text-xs text-slate-500 dark:text-slate-400 mt-1 flex-1"><div id="kpiDebtCount"></div><div>Friends owe you <span id="kpiFriendsOweMe"></span></div></div>
+      <button id="btnViewAllLoans" class="self-start mt-3 -mb-1 py-1.5 text-xs font-semibold text-amber-600 dark:text-amber-400 hover:underline">See loans</button>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
+    <div class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm p-5">
+      <h2 class="text-base font-bold">Repayments due</h2>
+      <div id="overviewLoansList" class="mt-2 divide-y divide-slate-100 dark:divide-slate-800"></div>
+    </div>
+    <div class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm p-5">
+      <div class="flex items-center justify-between gap-2">
+        <div><h2 class="text-base font-bold">Waiting to be paid</h2><p id="pendingTotalBadge" class="text-xs text-slate-500 dark:text-slate-400"></p></div>
+        <button id="btnAddPending" class="chip">+ Add</button>
+      </div>
+      <div id="pendingListContainer" class="mt-2 divide-y divide-slate-100 dark:divide-slate-800"></div>
+    </div>
+  </div>
+
+  <div class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm p-5">
+    <div class="flex flex-wrap items-center justify-between gap-2"><h2 class="text-base font-bold">Monthly summary</h2><div class="inline-flex items-center gap-1 bg-slate-100 dark:bg-slate-800 rounded-full p-1">
+  <button data-month="prev" class="icon-btn" aria-label="Previous month"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
+  <button data-month="all" class="period-label px-2 min-w-[92px] h-9 text-sm font-semibold" title="Switch between this month and all time">Month</button>
+  <button data-month="next" class="icon-btn" aria-label="Next month"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+</div></div>
+    <div class="grid grid-cols-3 gap-2 mt-4">
+      <div><div class="text-xs text-slate-500 dark:text-slate-400">Freelance</div><div id="periodFreelance" class="text-base sm:text-xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400">0 DH</div></div><div><div class="text-xs text-slate-500 dark:text-slate-400">Salary</div><div id="periodSalary" class="text-base sm:text-xl font-bold tabular-nums text-indigo-600 dark:text-indigo-400">0 DH</div></div><div><div class="text-xs text-slate-500 dark:text-slate-400">Spent</div><div id="periodExpenses" class="text-base sm:text-xl font-bold tabular-nums text-rose-600 dark:text-rose-400">0 DH</div></div>
+    </div>
+    <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">Spent: <span id="periodFixed"></span> fixed · <span id="periodVariable"></span> daily</p>
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-5 pt-5 border-t border-slate-100 dark:border-slate-800">
+      <div class="min-w-0"><h3 class="text-sm font-bold mb-3">Where it went</h3><div id="categoryBars" class="space-y-3"></div></div>
+      <div class="min-w-0"><h3 class="text-sm font-bold mb-3">Last 6 months</h3><div class="relative h-56"><canvas id="cashflowChart" role="img" aria-label="Income and expenses over the last six months"></canvas></div></div>
+    </div>
+  </div>
+
+  <div class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm p-5">
+    <div class="flex items-center justify-between"><h2 class="text-base font-bold">Latest entries</h2><button id="btnViewAllTx" class="chip">View all</button></div>
+    <div id="overviewRecentList" class="mt-2 divide-y divide-slate-100 dark:divide-slate-800"></div>
+  </div>
+</section>
+
+    <!-- ==================== TRANSACTIONS TAB ==================== -->
+    <section id="tab-transactions" class="tab-panel hidden space-y-4">
+  <div class="flex flex-wrap items-center justify-between gap-2"><h2 class="text-xl font-bold">Activity</h2><div class="inline-flex items-center gap-1 bg-slate-100 dark:bg-slate-800 rounded-full p-1">
+  <button data-month="prev" class="icon-btn" aria-label="Previous month"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
+  <button data-month="all" class="period-label px-2 min-w-[92px] h-9 text-sm font-semibold" title="Switch between this month and all time">Month</button>
+  <button data-month="next" class="icon-btn" aria-label="Next month"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+</div></div>
+  <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+    <input id="txSearch" type="search" aria-label="Search" placeholder="Search…" class="col-span-2 w-full px-3 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+    <select id="txTypeFilter" aria-label="Filter" class="w-full px-3 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"><option value="all">All types</option><option value="freelance">Freelance</option><option value="salary">Salary</option><option value="fixed">Fixed expenses</option><option value="variable">Daily expenses</option><option value="atm_withdrawal">ATM cash outs</option><option value="loan_event">Loan transfers</option></select>
+    <select id="txAccountFilter" aria-label="Filter" class="w-full px-3 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"><option value="all">All accounts</option><option value="bank">Bank</option><option value="cash">Wallet</option></select>
+  </div>
+  <div id="txTotals" class="text-sm text-slate-500 dark:text-slate-400"></div>
+  <div class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm px-4 sm:px-6 py-2"><div id="txListContainer"></div></div>
+</section>
+
+    <!-- ==================== FRIEND LOANS TAB ==================== -->
+    <section id="tab-loans" class="tab-panel hidden space-y-6">
+      <div class="rounded-3xl bg-white/90 dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800/80 px-6 py-5 grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-slate-200/70 dark:divide-slate-800/80 gap-4 sm:gap-0 shadow-sm">
+        <div class="sm:pr-6">
+          <div class="text-xs text-slate-500 dark:text-slate-400">Remaining You Owe</div>
+          <div id="loansSummaryOwe" class="text-2xl font-bold text-amber-600 dark:text-amber-400 tabular-nums mt-1">0 DH</div>
+        </div>
+        <div class="pt-4 sm:pt-0 sm:px-6">
+          <div class="text-xs text-slate-500 dark:text-slate-400">Remaining Friends Owe You</div>
+          <div id="loansSummaryOwed" class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 tabular-nums mt-1">0 DH</div>
+        </div>
+        <div class="pt-4 sm:pt-0 sm:pl-6">
+          <div class="text-xs text-slate-500 dark:text-slate-400">Total Repaid (All Time)</div>
+          <div id="loansSummaryRepaid" class="text-2xl font-bold text-sky-600 dark:text-sky-400 tabular-nums mt-1">0 DH</div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="inline-flex bg-slate-200/70 dark:bg-slate-900 p-1 rounded-full border border-slate-200/80 dark:border-slate-800">
+          <button data-loan-subtab="owe" class="loan-subtab px-4 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer">
+            I Owe Friends
+          </button>
+          <button data-loan-subtab="owed" class="loan-subtab px-4 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer">
+            Friends Owe Me
+          </button>
+        </div>
+        <button id="btnAddLoanInline" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs transition active:scale-95 cursor-pointer">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>New Friend Loan</span>
+        </button>
+      </div>
+
+      <div id="loansActiveContainer" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+
+      <div id="loansSettledWrapper" class="hidden pt-2">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3">Settled Loans</h3>
+        <div id="loansSettledContainer" class="grid grid-cols-1 md:grid-cols-2 gap-5 opacity-80"></div>
+      </div>
+    </section>
+
+    <!-- ==================== SAVINGS BUFFER TAB ==================== -->
+    <section id="tab-savings" class="tab-panel hidden space-y-6">
+      <div class="flex items-center justify-between gap-3">
+        <div><h2 class="text-xl font-semibold">Payment plans</h2><p class="text-xs text-slate-500 dark:text-slate-400">Training fees and other installments</p></div>
+        <button data-new-plan class="px-4 py-2.5 rounded-full text-sm font-bold bg-amber-400 text-slate-950">+ New plan</button>
+      </div>
+      <div id="plansContainer" class="space-y-4"></div>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-bold">Savings Buffer &amp; Goals</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Earmark part of your Safe-to-Spend balance for dry freelance months or big targets.</p>
+        </div>
+        <button id="btnAddGoal" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs transition active:scale-95 cursor-pointer">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>New Goal</span>
+        </button>
+      </div>
+
+      <div id="goalsContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+    </section>
+  </main>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- Income / Expense Modal -->
+  <div id="txModal" class="modal-overlay fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
+    <div class="modal-panel bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-5">
+        <h3 id="txModalTitle" class="text-base font-bold">Add Income</h3>
+        <button data-close-modal="txModal" class="p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="txForm" class="space-y-4">
+        <input type="hidden" id="txEditId" /><input type="hidden" id="txFormType" value="expense" /><input type="hidden" id="txPendingId" />
+        <div id="typeSwitch" class="grid grid-cols-2 gap-2">
+          <button type="button" data-type="expense" class="chip">Expense</button><button type="button" data-type="income" class="chip">Income</button>
+        </div>
+        <div>
+          <label for="txAmount" class="block text-sm font-semibold mb-1">Amount (DH)</label>
+          <input id="txAmount" type="number" inputmode="decimal" step="0.01" min="0.01" required placeholder="0" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 !text-3xl font-bold tabular-nums" />
+        </div>
+        <div id="fieldExpenseMeta" class="space-y-3">
+          <div id="categoryChips" class="flex flex-wrap gap-2" role="group" aria-label="Category"><button type="button" class="chip" data-cat="Food &amp; Coffee">Food &amp; Coffee</button><button type="button" class="chip" data-cat="Groceries">Groceries</button><button type="button" class="chip" data-cat="Transport">Transport</button><button type="button" class="chip" data-cat="Rent &amp; Housing">Rent &amp; Housing</button><button type="button" class="chip" data-cat="Phone &amp; Internet">Phone &amp; Internet</button><button type="button" class="chip" data-cat="Subscriptions &amp; Online">Subscriptions &amp; Online</button><button type="button" class="chip" data-cat="Personal &amp; Gear">Personal &amp; Gear</button><button type="button" class="chip" data-cat="Education & Training">Education &amp; Training</button><button type="button" class="chip" data-cat="Health">Health</button><button type="button" class="chip" data-cat="Family &amp; Gifts">Family &amp; Gifts</button><button type="button" class="chip" data-cat="Other">Other</button></div>
+          <select id="txCategory" class="hidden"><option value="Food &amp; Coffee">Food &amp; Coffee</option><option value="Groceries">Groceries</option><option value="Transport">Transport</option><option value="Rent &amp; Housing">Rent &amp; Housing</option><option value="Phone &amp; Internet">Phone &amp; Internet</option><option value="Subscriptions &amp; Online">Subscriptions &amp; Online</option><option value="Personal &amp; Gear">Personal &amp; Gear</option><option value="Education & Training">Education &amp; Training</option><option value="Health">Health</option><option value="Family &amp; Gifts">Family &amp; Gifts</option><option value="Other">Other</option></select>
+          <div class="grid grid-cols-2 gap-2"><label class="cursor-pointer"><input type="radio" name="expenseKind" value="variable" checked class="peer sr-only" /><div class="px-3 py-2.5 rounded-2xl border border-slate-200 dark:border-slate-700 peer-checked:border-rose-500 peer-checked:bg-rose-500/10 text-center text-sm font-semibold">Daily</div></label><label class="cursor-pointer"><input type="radio" name="expenseKind" value="fixed"  class="peer sr-only" /><div class="px-3 py-2.5 rounded-2xl border border-slate-200 dark:border-slate-700 peer-checked:border-rose-500 peer-checked:bg-rose-500/10 text-center text-sm font-semibold">Fixed monthly</div></label></div>
+        </div>
+        <div id="fieldIncomeSource" class="grid grid-cols-2 gap-2"><label class="cursor-pointer"><input type="radio" name="incomeSource" value="freelance" checked class="peer sr-only" /><div class="px-3 py-2.5 rounded-2xl border border-slate-200 dark:border-slate-700 peer-checked:border-emerald-500 peer-checked:bg-emerald-500/10 text-center text-sm font-semibold">Freelance</div></label><label class="cursor-pointer"><input type="radio" name="incomeSource" value="salary"  class="peer sr-only" /><div class="px-3 py-2.5 rounded-2xl border border-slate-200 dark:border-slate-700 peer-checked:border-indigo-500 peer-checked:bg-indigo-500/10 text-center text-sm font-semibold">Salary</div></label></div>
+        <div>
+          <div class="text-sm font-semibold mb-1">Paid from / into</div>
+          <div class="grid grid-cols-2 gap-2"><label class="cursor-pointer"><input type="radio" name="txAccount" value="bank"  class="peer sr-only" /><div class="px-3 py-2.5 rounded-2xl border border-slate-200 dark:border-slate-700 peer-checked:border-sky-500 peer-checked:bg-sky-500/10 text-center text-sm font-semibold">Bank / card</div></label><label class="cursor-pointer"><input type="radio" name="txAccount" value="cash" checked class="peer sr-only" /><div class="px-3 py-2.5 rounded-2xl border border-slate-200 dark:border-slate-700 peer-checked:border-teal-500 peer-checked:bg-teal-500/10 text-center text-sm font-semibold">Wallet cash</div></label></div>
+          <p id="txAfter" class="text-xs mt-1.5" aria-live="polite"></p>
+        </div>
+        <div class="grid grid-cols-[1fr_auto_auto] gap-2 items-end">
+          <div><label for="txDate" class="block text-sm font-semibold mb-1">Date</label><input id="txDate" type="date" required class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" /></div>
+          <button type="button" data-day="0" class="chip h-11">Today</button><button type="button" data-day="-1" class="chip h-11">Yesterday</button>
+        </div>
+        <div><label for="txNote" class="block text-sm font-semibold mb-1">Note (optional)</label><input id="txNote" type="text" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" /></div>
+        <details id="fieldFreelanceFx"><summary class="text-sm font-semibold text-slate-500 cursor-pointer">Paid in USD or EUR?</summary>
+          <div class="grid grid-cols-2 gap-2 mt-2">
+            <select id="txOrigCurrency" aria-label="Original currency" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"><option value="MAD">MAD (DH)</option><option value="USD">USD ($)</option><option value="EUR">EUR (€)</option></select>
+            <input id="txOrigAmount" type="number" step="0.01" min="0" placeholder="Original amount" aria-label="Original amount" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+          </div>
+        </details>
+        <button type="submit" id="txSubmitBtn" class="w-full py-3.5 rounded-2xl text-sm font-bold text-white">Save</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="planModal" class="modal-overlay fixed inset-0 z-50 bg-slate-950/70 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="planTitle">
+    <div class="modal-panel bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4"><h3 id="planTitle" class="text-lg font-semibold">New payment plan</h3><button data-close-modal="planModal" class="icon-btn" aria-label="Close"><i data-lucide="x" class="w-4 h-4"></i></button></div>
+      <form id="planForm" class="space-y-4">
+        <input type="hidden" id="planEditId" />
+        <div><label for="planName" class="block text-sm font-semibold mb-1">What is it for?</label><input id="planName" required placeholder="Formation professionnelle" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" /></div>
+        <div id="planBuilder" class="space-y-3">
+          <div class="grid grid-cols-2 gap-3">
+            <div><label for="planTotal" class="block text-sm font-semibold mb-1">Total left to pay (DH)</label><input id="planTotal" type="number" inputmode="decimal" min="0" step="0.01" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" /></div>
+            <div><label for="planCount" class="block text-sm font-semibold mb-1">Installments</label><input id="planCount" type="number" min="1" max="24" value="2" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" /></div>
+          </div>
+          <div><label for="planFirst" class="block text-sm font-semibold mb-1">First due date, then monthly</label><input id="planFirst" type="date" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" /></div>
+        </div>
+        <div><div class="text-sm font-semibold mb-1">Schedule <span class="font-normal text-slate-500">(change any date or amount)</span></div><div id="planRows" class="space-y-2"></div><button type="button" id="btnPlanRow" class="chip mt-2">+ Add installment</button></div>
+        <p id="planSum" class="text-sm text-slate-500" aria-live="polite"></p>
+        <button type="submit" class="w-full py-3.5 rounded-2xl text-sm font-bold bg-amber-400 text-slate-950">Save plan</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ATM Withdrawal Modal -->
+  <div id="atmModal" class="modal-overlay fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
+    <div class="modal-panel bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2.5">
+          <div class="p-2 rounded-xl bg-sky-500/15 text-sky-500"><i data-lucide="banknote" class="w-4 h-4"></i></div>
+          <h3 class="text-base font-bold">ATM Cash Out (100 DH Bills)</h3>
+        </div>
+        <button data-close-modal="atmModal" class="p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="rounded-2xl bg-sky-500/10 border border-sky-500/20 p-4 mb-4 text-xs flex items-center justify-between">
+        <div>
+          <div class="text-slate-500 dark:text-slate-400">Available at ATM</div>
+          <div id="atmMaxDisplay" class="text-xl font-bold text-sky-600 dark:text-sky-400 tabular-nums mt-0.5">0 DH</div>
+        </div>
+        <div class="text-right text-[11px] text-slate-500 dark:text-slate-400 space-y-0.5">
+          <div>Total Bank: <span id="atmBankDisplay" class="font-semibold text-slate-700 dark:text-slate-200 tabular-nums">0 DH</span></div>
+          <div>Card-Only: <span id="atmRemainderDisplay" class="font-semibold tabular-nums">0 DH</span></div>
+        </div>
+      </div>
+
+      <form id="atmForm" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Quick Pick (100 DH steps)</label>
+          <div class="grid grid-cols-5 gap-1.5">
+            <button type="button" data-atm-preset="100" class="atm-preset py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-sky-500 hover:text-white transition active:scale-95 cursor-pointer">100</button>
+            <button type="button" data-atm-preset="200" class="atm-preset py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-sky-500 hover:text-white transition active:scale-95 cursor-pointer">200</button>
+            <button type="button" data-atm-preset="300" class="atm-preset py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-sky-500 hover:text-white transition active:scale-95 cursor-pointer">300</button>
+            <button type="button" data-atm-preset="500" class="atm-preset py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-sky-500 hover:text-white transition active:scale-95 cursor-pointer">500</button>
+            <button type="button" id="btnAtmMax" class="py-2 rounded-xl text-xs font-bold bg-sky-500/15 text-sky-600 dark:text-sky-400 hover:bg-sky-500 hover:text-white transition active:scale-95 cursor-pointer">Max</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="atmAmount" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Amount (100 DH steps)</label>
+            <input id="atmAmount" type="number" step="100" min="100" required placeholder="200" class="w-full px-3.5 py-2.5 rounded-2xl text-sm font-bold tabular-nums bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          </div>
+          <div>
+            <label for="atmDate" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Date</label>
+            <input id="atmDate" type="date" required class="w-full px-3.5 py-2.5 rounded-2xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label for="atmFee" class="text-xs font-semibold text-slate-600 dark:text-slate-300">Other-Bank ATM Fee (DH, optional)</label>
+            <button type="button" id="btnAtmFee6" class="text-[11px] font-semibold text-sky-600 dark:text-sky-400 hover:underline cursor-pointer">Set 6 DH</button>
+          </div>
+          <input id="atmFee" type="number" step="0.5" min="0" value="0" class="w-full px-3.5 py-2.5 rounded-2xl text-sm tabular-nums bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5">Moves cash from Bank → Wallet without inflating spending.</p>
+        </div>
+
+        <div id="atmError" class="hidden text-xs text-rose-500 font-medium bg-rose-500/10 border border-rose-500/20 rounded-2xl px-3.5 py-2"></div>
+
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" data-close-modal="atmModal" class="px-4 py-2 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-full text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white transition active:scale-95 cursor-pointer">Withdraw to Wallet</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add Friend Loan Modal -->
+  <div id="loanModal" class="modal-overlay fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
+    <div class="modal-panel bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-5">
+        <h3 class="text-base font-bold">New Interest-Free Friend Loan</h3>
+        <button data-close-modal="loanModal" class="p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="loanForm" class="space-y-4">
+        <div class="grid grid-cols-2 gap-2.5">
+          <label class="cursor-pointer">
+            <input type="radio" name="loanDirection" value="owe" checked class="peer sr-only" />
+            <div class="px-3 py-2.5 rounded-2xl border border-slate-200 dark:border-slate-700 peer-checked:border-amber-500 peer-checked:bg-amber-500/10 text-center text-xs font-semibold transition">
+              I Borrowed (I Owe)
+            </div>
+          </label>
+          <label class="cursor-pointer">
+            <input type="radio" name="loanDirection" value="owed" class="peer sr-only" />
+            <div class="px-3 py-2.5 rounded-2xl border border-slate-200 dark:border-slate-700 peer-checked:border-emerald-500 peer-checked:bg-emerald-500/10 text-center text-xs font-semibold transition">
+              I Lent (Owed to Me)
+            </div>
+          </label>
+        </div>
+
+        <div>
+          <label for="loanPerson" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Friend's Name</label>
+          <input id="loanPerson" type="text" required placeholder="e.g., Youssef, Salma..." class="w-full px-3.5 py-2.5 rounded-2xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="loanAmount" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Amount (DH)</label>
+            <input id="loanAmount" type="number" step="0.01" min="0.01" required placeholder="500" class="w-full px-3.5 py-2.5 rounded-2xl text-sm font-bold tabular-nums bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          </div>
+          <div>
+            <label for="loanDate" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Date</label>
+            <input id="loanDate" type="date" required class="w-full px-3.5 py-2.5 rounded-2xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="loanDueDate" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Promised By (Optional)</label>
+            <input id="loanDueDate" type="date" class="w-full px-3.5 py-2.5 rounded-2xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          </div>
+          <div>
+            <label for="loanAccount" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Account</label>
+            <select id="loanAccount" class="w-full px-3.5 py-2.5 rounded-2xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+              <option value="cash">Wallet Cash</option>
+              <option value="bank">Bank Transfer</option>
+            </select>
+          </div>
+        </div>
+
+        <label class="flex items-start gap-2.5 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 cursor-pointer">
+          <input id="loanAffectBalance" type="checkbox" checked class="mt-0.5 rounded accent-amber-500" />
+          <span class="text-xs text-slate-600 dark:text-slate-300">
+            <strong>Update my Cash/Bank balance</strong><br />
+            <span class="text-[11px] text-slate-500 dark:text-slate-400">Uncheck if this is an older loan you already spent.</span>
+          </span>
+        </label>
+
+        <div>
+          <label for="loanNote" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Note (Optional)</label>
+          <input id="loanNote" type="text" placeholder="e.g., Paying back once freelance lands" class="w-full px-3.5 py-2.5 rounded-2xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" data-close-modal="loanModal" class="px-4 py-2 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-full text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 transition active:scale-95 cursor-pointer">Save Loan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Record Repayment Modal -->
+  <div id="repayModal" class="modal-overlay fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
+    <div class="modal-panel bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="repayModalTitle" class="text-base font-bold">Record Repayment</h3>
+        <button data-close-modal="repayModal" class="p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="rounded-2xl bg-amber-500/10 border border-amber-500/20 p-3.5 mb-4 flex items-center justify-between text-xs">
+        <span class="text-slate-600 dark:text-slate-300">Remaining balance</span>
+        <span id="repayRemainingDisplay" class="text-base font-bold text-amber-600 dark:text-amber-400 tabular-nums">0 DH</span>
+      </div>
+      <form id="repayForm" class="space-y-4">
+        <input type="hidden" id="repayLoanId" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label for="repayAmount" class="text-xs font-semibold text-slate-600 dark:text-slate-300">Payment (DH)</label>
+              <button type="button" id="btnRepayFull" class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer">Pay Full</button>
+            </div>
+            <input id="repayAmount" type="number" step="0.01" min="0.01" required class="w-full px-3.5 py-2.5 rounded-2xl text-sm font-bold tabular-nums bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          </div>
+          <div>
+            <label for="repayDate" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Date</label>
+            <input id="repayDate" type="date" required class="w-full px-3.5 py-2.5 rounded-2xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+          </div>
+        </div>
+        <div>
+          <label for="repayAccount" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Paid Via</label>
+          <select id="repayAccount" class="w-full px-3.5 py-2.5 rounded-2xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+            <option value="cash">Wallet Cash</option>
+            <option value="bank">Bank Transfer</option>
+          </select>
+        </div>
+        <label class="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
+          <input id="repayAffectBalance" type="checkbox" checked class="rounded accent-emerald-500" />
+          <span>Update my Cash/Bank balance automatically</span>
+        </label>
+        <div>
+          <label for="repayNote" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Note (Optional)</label>
+          <input id="repayNote" type="text" placeholder="e.g., First installment" class="w-full px-3.5 py-2.5 rounded-2xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+        </div>
+        <div id="repayError" class="hidden text-xs text-rose-500 font-medium"></div>
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" data-close-modal="repayModal" class="px-4 py-2 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-full text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition active:scale-95 cursor-pointer">Record Payment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Savings Goal Modal -->
+  <div id="goalModal" class="modal-overlay fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
+    <div class="modal-panel bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-5">
+        <h3 id="goalModalTitle" class="text-base font-bold">New Savings Goal</h3>
+        <button data-close-modal="goalModal" class="p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="goalForm" class="space-y-4">
+        <input type="hidden" id="goalEditId" />
+        <div>
+          <label for="goalName" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Goal Name</label>
+          <input id="goalName" type="text" required placeholder="e.g., Freelance Dry-Month Buffer" class="w-full px-3.5 py-2.5 rounded-2xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="goalTarget" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Target (DH)</label>
+            <input id="goalTarget" type="number" step="1" min="1" required placeholder="3000" class="w-full px-3.5 py-2.5 rounded-2xl text-sm font-bold tabular-nums bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+          </div>
+          <div>
+            <label for="goalSaved" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Allocated So Far (DH)</label>
+            <input id="goalSaved" type="number" step="1" min="0" required value="0" class="w-full px-3.5 py-2.5 rounded-2xl text-sm font-bold tabular-nums bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+          </div>
+        </div>
+        <div>
+          <label for="goalNote" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Note (Optional)</label>
+          <input id="goalNote" type="text" placeholder="e.g., 20% of each freelance payout" class="w-full px-3.5 py-2.5 rounded-2xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" data-close-modal="goalModal" class="px-4 py-2 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-full text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition active:scale-95 cursor-pointer">Save Goal</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Backup & Restore Modal -->
+  <div id="backupModal" class="modal-overlay fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
+    <div class="modal-panel bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold">Data &amp; Backup</h3>
+        <button data-close-modal="backupModal" class="p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+        Your data auto-saves locally in this browser. Export a JSON backup regularly so clearing browser cache never loses your history.</p><p id="lastBackup" class="text-xs font-semibold">
+      </p>
+      <div class="rounded-2xl border border-slate-200 dark:border-slate-700 p-3.5 space-y-2">
+        <div class="text-sm font-semibold">Sync across your devices</div>
+        <p id="syncStatus" role="status" class="text-xs text-slate-500">Loading…</p>
+        <button id="btnSignIn" type="button" class="w-full py-2.5 rounded-full text-sm font-bold bg-amber-400 text-slate-950">Sign in with Google</button>
+      </div>
+      <div class="space-y-2.5">
+        <button id="btnExportJson" class="w-full flex items-center justify-between px-4 py-3 rounded-2xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold transition active:scale-[0.98] cursor-pointer">
+          <span class="flex items-center gap-2"><i data-lucide="download" class="w-4 h-4"></i> Export Full Backup (.json)</span>
+          <span class="opacity-80">Recommended</span>
+        </button>
+        <label class="w-full flex items-center justify-between px-4 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold transition cursor-pointer">
+          <span class="flex items-center gap-2"><i data-lucide="upload" class="w-4 h-4 text-emerald-500"></i> Restore from Backup (.json)</span>
+          <input id="inputImportJson" type="file" accept=".json" class="hidden" />
+          <span class="text-slate-500 dark:text-slate-400">Choose file</span>
+        </label>
+        <button id="btnExportCsv" class="w-full flex items-center justify-between px-4 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold transition cursor-pointer">
+          <span class="flex items-center gap-2"><i data-lucide="file-spreadsheet" class="w-4 h-4 text-indigo-500"></i> Export Transactions (.csv)</span>
+          <span class="text-slate-500 dark:text-slate-400">Excel / Sheets</span>
+        </button>
+      </div>
+      <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+        <button id="btnLoadDemoFromModal" class="px-3.5 py-2 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer">Load Sample Data</button>
+        <button id="btnResetAll" class="px-3.5 py-2 rounded-full text-xs font-semibold bg-rose-500/15 text-rose-600 dark:text-rose-400 hover:bg-rose-500 hover:text-white transition cursor-pointer">Reset All to 0 DH</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sync Real Balance (Wallet Reconcile) Modal -->
+  <div id="syncModal" class="modal-overlay fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
+    <div class="modal-panel bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2.5">
+          <div class="p-2 rounded-xl bg-teal-500/15 text-teal-500"><i data-lucide="refresh-cw" class="w-4 h-4"></i></div>
+          <h3 id="syncModalTitle" class="text-base font-bold">Sync Real Balance</h3>
+        </div>
+        <button data-close-modal="syncModal" class="p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 p-3.5 mb-4 flex items-center justify-between text-xs">
+        <span class="text-slate-500 dark:text-slate-400">Currently tracked in app</span>
+        <span id="syncCurrentDisplay" class="text-base font-bold tabular-nums">0 DH</span>
+      </div>
+      <form id="syncForm" class="space-y-4">
+        <input type="hidden" id="syncAccount" value="cash" />
+        <div>
+          <label for="syncActualAmount" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Actual Balance Right Now (DH)</label>
+          <input id="syncActualAmount" type="number" step="0.01" required placeholder="e.g., 245" class="w-full px-3.5 py-2.5 rounded-2xl text-base font-bold tabular-nums bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+        </div>
+        <div id="syncDiffPreview" class="rounded-2xl px-3.5 py-2.5 text-xs bg-slate-100/80 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300">
+          Enter your actual amount to preview the adjustment.
+        </div>
+        <div>
+          <label for="syncNote" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Note (Optional)</label>
+          <input id="syncNote" type="text" placeholder="e.g., Forgot small coffees & taxis" class="w-full px-3.5 py-2.5 rounded-2xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" data-close-modal="syncModal" class="px-4 py-2 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-full text-xs font-semibold bg-teal-600 hover:bg-teal-500 text-white transition active:scale-95 cursor-pointer">Apply Sync</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add Pending Freelance Modal -->
+  <div id="pendingModal" class="modal-overlay fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
+    <div class="modal-panel bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-5">
+        <div class="flex items-center gap-2.5">
+          <div class="p-2 rounded-xl bg-indigo-500/15 text-indigo-500"><i data-lucide="clock" class="w-4 h-4"></i></div>
+          <h3 class="text-base font-bold">Add Pending Freelance</h3>
+        </div>
+        <button data-close-modal="pendingModal" class="p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="pendingForm" class="space-y-4">
+        <div>
+          <label for="pendingClient" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Client / Project</label>
+          <input id="pendingClient" type="text" required placeholder="e.g., Landing page redesign" class="w-full px-3.5 py-2.5 rounded-2xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="pendingAmount" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Expected Net (DH)</label>
+            <input id="pendingAmount" type="number" step="0.01" min="0.01" required placeholder="1200" class="w-full px-3.5 py-2.5 rounded-2xl text-sm font-bold tabular-nums bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label for="pendingExpectedDate" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Expected Date</label>
+            <input id="pendingExpectedDate" type="date" class="w-full px-3.5 py-2.5 rounded-2xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <select id="pendingOrigCurrency" class="px-3 py-2 rounded-2xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+            <option value="MAD">MAD (DH)</option>
+            <option value="USD">USD ($)</option>
+            <option value="EUR">EUR (€)</option>
+          </select>
+          <input id="pendingOrigAmount" type="number" step="0.01" min="0" placeholder="Orig. amount (optional)" class="px-3 py-2 rounded-2xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+        </div>
+        <div>
+          <label for="pendingNote" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Note (Optional)</label>
+          <input id="pendingNote" type="text" placeholder="e.g., Clearing in 14 days" class="w-full px-3.5 py-2.5 rounded-2xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" data-close-modal="pendingModal" class="px-4 py-2 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-full text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition active:scale-95 cursor-pointer">Add Pending</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- In-Page Confirmation Modal -->
+  <div id="confirmModal" class="modal-overlay fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
+    <div class="modal-panel bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+      <h3 id="confirmTitle" class="text-base font-bold">Confirm Action</h3>
+      <p id="confirmMessage" class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed"></p>
+      <div class="flex items-center justify-end gap-2">
+        <button id="btnConfirmCancel" class="px-4 py-2 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer">Cancel</button>
+        <button id="btnConfirmOk" class="px-4 py-2 rounded-full text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white transition active:scale-95 cursor-pointer">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Animated Toast Notification -->
+  <div id="toast" role="status" class="toast-box fixed bottom-24 sm:bottom-5 right-4 z-50 px-4 py-2.5 rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-semibold shadow-xl flex items-center gap-2">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 dark:text-emerald-600"></i>
+    <span id="toastText">Saved</span><button id="toastUndo" class="hidden underline font-bold">Undo</button>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'dirhamflow_budget_v1';
+
+      function uid() {
+        return 'id_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+      }
+
+      function todayStr() {
+        const d = new Date();
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      function currentMonthStr() {
+        return todayStr().slice(0, 7);
+      }
+
+      function formatDH(val) {
+        const num = Number(val) || 0;
+        const abs = Math.abs(num);
+        const formatted = abs.toLocaleString('en-US', {
+          minimumFractionDigits: abs % 1 === 0 ? 0 : 2,
+          maximumFractionDigits: 2
+        });
+        return (num < 0 ? '-' : '') + formatted + ' DH';
+      }
+
+      function formatMonthLabel(ym) {
+        if (ym === 'all') return 'All Time';
+        const [y, m] = ym.split('-').map(Number);
+        const d = new Date(y, m - 1, 1);
+        return d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+      }
+
+      function shiftMonth(ym, delta) {
+        const base = ym === 'all' ? currentMonthStr() : ym;
+        const [y, m] = base.split('-').map(Number);
+        const d = new Date(y, m - 1 + delta, 1);
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // Smooth count-up / tween animation for KPI figures
+      const displayedNums = {};
+      const activeRafs = {};
+      function animateDH(elId, targetVal, duration = 420) {
+        const el = document.getElementById(elId);
+        if (!el) return;
+        const target = Number(targetVal) || 0;
+        const startVal = displayedNums[elId] !== undefined ? displayedNums[elId] : 0;
+        if (activeRafs[elId]) cancelAnimationFrame(activeRafs[elId]);
+
+        if (Math.abs(target - startVal) < 0.01) {
+          displayedNums[elId] = target;
+          el.textContent = formatDH(target);
+          return;
+        }
+
+        const startTime = performance.now();
+        function step(now) {
+          const t = Math.min(1, (now - startTime) / duration);
+          const eased = 1 - Math.pow(1 - t, 3);
+          const cur = startVal + (target - startVal) * eased;
+          const rounded = target % 1 === 0 ? Math.round(cur) : Math.round(cur * 100) / 100;
+          el.textContent = formatDH(rounded);
+          if (t < 1) {
+            activeRafs[elId] = requestAnimationFrame(step);
+          } else {
+            displayedNums[elId] = target;
+            el.textContent = formatDH(target);
+            delete activeRafs[elId];
+          }
+        }
+        activeRafs[elId] = requestAnimationFrame(step);
+      }
+
+      function pulseCard(elId) {
+        const el = document.getElementById(elId);
+        if (!el) return;
+        el.classList.remove('pulse-ring');
+        void el.offsetWidth;
+        el.classList.add('pulse-ring');
+      }
+
+      function copyToClipboard(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => {
+            showToast('WhatsApp recap copied!');
+          }).catch(() => fallbackCopy(text));
+        } else {
+          fallbackCopy(text);
+        }
+      }
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); showToast('WhatsApp recap copied!'); }
+        catch (e) { showToast('Could not copy automatically'); }
+        ta.remove();
+      }
+
+      function createSampleState() {
+        const ym = currentMonthStr();
+        const ym1 = shiftMonth(ym, -1);
+        const ym2 = shiftMonth(ym, -2);
+        const ym3 = shiftMonth(ym, -3);
+        const loan1Id = 'loan_demo_1';
+        const loan2Id = 'loan_demo_2';
+        const loan3Id = 'loan_demo_3';
+        return {
+          isDemo: true,
+          demoDismissed: false,
+          theme: 'dark',
+          selectedMonth: ym,
+          activeTab: 'overview',
+          loansSubTab: 'owe',
+          chartMode: 'trend',
+          txFilter: { type: 'all', account: 'all', search: '' },
+          pending: [
+            {
+              id: 'pend_1',
+              client: 'Social Media Kit (Client)',
+              amount: 1150,
+              origCurrency: 'USD',
+              origAmount: 120,
+              expectedDate: `${ym}-29`,
+              note: 'Pending clearance'
+            },
+            {
+              id: 'pend_2',
+              client: 'Logo Refresh',
+              amount: 650,
+              origCurrency: 'MAD',
+              origAmount: null,
+              expectedDate: shiftMonth(ym, 1) + '-04',
+              note: 'Awaiting bank wire'
+            }
+          ],
+          transactions: [
+            { id: 'tx_h1', date: `${ym3}-10`, type: 'income', source: 'freelance', category: 'Freelance', expenseKind: null, account: 'bank', amount: 1600, fee: 0, note: 'Past freelance payout' },
+            { id: 'tx_h2', date: `${ym3}-22`, type: 'expense', source: null, category: 'Food & Coffee', expenseKind: 'variable', account: 'bank', amount: 1600, fee: 0, note: 'Monthly living costs' },
+            { id: 'tx_h3', date: `${ym2}-08`, type: 'income', source: 'freelance', category: 'Freelance', expenseKind: null, account: 'bank', amount: 2200, fee: 0, note: 'Design sprint' },
+            { id: 'tx_h4', date: `${ym2}-25`, type: 'expense', source: null, category: 'Groceries', expenseKind: 'variable', account: 'bank', amount: 2200, fee: 0, note: 'Monthly expenses' },
+            { id: 'tx_h5', date: `${ym1}-12`, type: 'income', source: 'freelance', category: 'Freelance', expenseKind: null, account: 'bank', amount: 1950, fee: 0, note: 'Client illustrations' },
+            { id: 'tx_h6', date: `${ym1}-26`, type: 'expense', source: null, category: 'Transport', expenseKind: 'fixed', account: 'bank', amount: 1950, fee: 0, note: 'Monthly expenses' },
+            {
+              id: 'tx_1',
+              date: `${ym}-03`,
+              type: 'income',
+              source: 'freelance',
+              category: 'Freelance',
+              expenseKind: null,
+              account: 'bank',
+              amount: 2470,
+              fee: 0,
+              origCurrency: 'USD',
+              origAmount: 250,
+              note: 'Brand identity project (net after transfer fee)'
+            },
+            {
+              id: 'tx_2',
+              date: `${ym}-05`,
+              type: 'atm_withdrawal',
+              source: null,
+              category: 'ATM Withdrawal',
+              expenseKind: null,
+              account: 'bank',
+              amount: 800,
+              fee: 0,
+              origCurrency: 'MAD',
+              origAmount: null,
+              note: 'ATM cash out (8 x 100 DH)'
+            },
+            {
+              id: 'tx_3',
+              date: `${ym}-06`,
+              type: 'expense',
+              source: null,
+              category: 'Phone & Internet',
+              expenseKind: 'fixed',
+              account: 'bank',
+              amount: 200,
+              fee: 0,
+              note: 'Monthly fiber & mobile recharge (card)'
+            },
+            {
+              id: 'tx_4',
+              date: `${ym}-08`,
+              type: 'expense',
+              source: null,
+              category: 'Transport',
+              expenseKind: 'fixed',
+              account: 'cash',
+              amount: 220,
+              fee: 0,
+              note: 'Tramway & taxis'
+            },
+            {
+              id: 'tx_5',
+              date: `${ym}-11`,
+              type: 'loan_event',
+              loanId: loan1Id,
+              loanDirection: 'borrow',
+              source: null,
+              category: 'Loan from Youssef',
+              expenseKind: null,
+              account: 'cash',
+              amount: 600,
+              fee: 0,
+              note: 'Borrowed for quick cash gap'
+            },
+            {
+              id: 'tx_6',
+              date: `${ym}-12`,
+              type: 'expense',
+              source: null,
+              category: 'Food & Coffee',
+              expenseKind: 'variable',
+              account: 'cash',
+              amount: 340,
+              fee: 0,
+              note: 'Lunches & coffee with friends'
+            },
+            {
+              id: 'tx_7',
+              date: `${ym}-15`,
+              type: 'loan_event',
+              loanId: loan1Id,
+              paymentId: 'pay_demo_1',
+              loanDirection: 'repay_owe',
+              source: null,
+              category: 'Repaid Youssef',
+              expenseKind: null,
+              account: 'cash',
+              amount: 250,
+              fee: 0,
+              note: 'First installment'
+            },
+            {
+              id: 'tx_8',
+              date: `${ym}-18`,
+              type: 'expense',
+              source: null,
+              category: 'Groceries',
+              expenseKind: 'variable',
+              account: 'cash',
+              amount: 290,
+              fee: 0,
+              note: 'Weekly groceries'
+            }
+          ],
+          loans: [
+            {
+              id: loan1Id,
+              direction: 'owe',
+              person: 'Youssef',
+              amount: 600,
+              date: `${ym}-11`,
+              dueDate: `${ym}-30`,
+              note: 'Interest-free — repaying after next client payout',
+              affectBalance: true,
+              account: 'cash',
+              payments: [
+                {
+                  id: 'pay_demo_1',
+                  date: `${ym}-15`,
+                  amount: 250,
+                  account: 'cash',
+                  affectBalance: true,
+                  note: 'First installment'
+                }
+              ]
+            },
+            {
+              id: loan2Id,
+              direction: 'owe',
+              person: 'Omar',
+              amount: 300,
+              date: `${ym}-02`,
+              dueDate: '',
+              note: 'Older loan before starting tracker',
+              affectBalance: false,
+              account: 'cash',
+              payments: []
+            },
+            {
+              id: loan3Id,
+              direction: 'owed',
+              person: 'Karim',
+              amount: 150,
+              date: `${ym}-09`,
+              dueDate: '',
+              note: 'Covered dinner bill',
+              affectBalance: false,
+              account: 'cash',
+              payments: []
+            }
+          ],
+          plans: [{ id: 'plan_demo', name: 'Formation professionnelle (example)', installments: [
+            { id: 'in_1', due: shiftMonth(ym, 2) + '-05', amount: 1500, paidDate: null },
+            { id: 'in_2', due: shiftMonth(ym, 3) + '-05', amount: 1500, paidDate: null }
+          ] }],
+          goals: [
+            {
+              id: 'goal_1',
+              name: 'Freelance Dry-Month Buffer',
+              target: 3000,
+              saved: 600,
+              note: 'Set aside 20% of each freelance payout'
+            },
+            {
+              id: 'goal_2',
+              name: 'New Desk / Gear Upgrade',
+              target: 1500,
+              saved: 300,
+              note: 'Optional target once salary starts'
+            }
+          ]
+        };
+      }
+
+      function createEmptyState() {
+        return {
+          isDemo: false,
+          demoDismissed: true,
+          theme: state ? state.theme : 'dark',
+          selectedMonth: currentMonthStr(),
+          activeTab: 'overview',
+          loansSubTab: 'owe',
+          chartMode: 'trend',
+          txFilter: { type: 'all', account: 'all', search: '' },
+          pending: [],
+          transactions: [],
+          loans: [],
+          goals: [],
+          plans: []
+        };
+      }
+
+      function niceDate(d) {
+        if (!d) return '';
+        const [y, m, day] = d.split('-').map(Number);
+        const opts = { weekday: 'short', day: 'numeric', month: 'short' };
+        if (y !== new Date().getFullYear()) opts.year = 'numeric';
+        return new Date(y, m - 1, day).toLocaleDateString('en-GB', opts);
+      }
+      function daysFromToday(d) {
+        return Math.round((new Date(d + 'T00:00:00') - new Date(todayStr() + 'T00:00:00')) / 86400000);
+      }
+      function dueText(d) {
+        if (!d) return 'No date';
+        const n = daysFromToday(d);
+        if (n < 0) return `${-n} day${n === -1 ? '' : 's'} late`;
+        if (n === 0) return 'Today';
+        if (n === 1) return 'Tomorrow';
+        return n <= 30 ? `In ${n} days` : niceDate(d);
+      }
+      const paidOf = (l) => (l.payments || []).reduce((a, p) => a + (Number(p.amount) || 0), 0);
+      const leftOf = (l) => Math.max(0, Math.round((Number(l.amount) - paidOf(l)) * 100) / 100);
+      const byDue = (key) => (a, b) => (a[key] || '9999').localeCompare(b[key] || '9999');
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.transactions) && Array.isArray(parsed.loans)) {
+              if (!Array.isArray(parsed.goals)) parsed.goals = [];
+              if (!Array.isArray(parsed.pending)) parsed.pending = [];
+              if (!Array.isArray(parsed.plans)) parsed.plans = [];
+              if (!parsed.chartMode) parsed.chartMode = 'trend';
+              if (!parsed.txFilter) parsed.txFilter = { type: 'all', account: 'all', search: '' };
+              return parsed;
+            }
+          }
+        } catch (e) {}
+        try {
+          const bad = localStorage.getItem(STORAGE_KEY);
+          if (bad) localStorage.setItem(STORAGE_KEY + '_unreadable', bad);
+        } catch (e) {}
+        return createSampleState();
+      }
+
+      let state = loadState();
+      let cashflowChart = null;
+      let categoryChart = null;
+      let pendingConfirmFn = null;
+      let toastTimer = null;
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          if (window.DFSync) window.DFSync.push();
+        } catch (e) {
+          showToast('Could not save in this browser. Export a backup now.');
+        }
+      }
+
+      let undoFn = null;
+      function showToast(msg, undo) {
+        const el = document.getElementById('toast');
+        document.getElementById('toastText').textContent = msg;
+        undoFn = undo || null;
+        document.getElementById('toastUndo').classList.toggle('hidden', !undo);
+        el.classList.add('show');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), undo ? 6000 : 2600);
+      }
+      // Run a removal and offer to put everything back
+      function removeWithUndo(msg, change) {
+        const keys = ['transactions', 'loans', 'goals', 'pending', 'plans'];
+        const before = JSON.stringify(keys.map(k => state[k]));
+        change();
+        saveState();
+        render();
+        showToast(msg, () => {
+          JSON.parse(before).forEach((v, i) => { state[keys[i]] = v; });
+          saveState();
+          render();
+          showToast('Restored');
+        });
+      }
+
+      function openModal(id) {
+        document.getElementById(id).classList.add('open');
+      }
+
+      function closeModal(id) {
+        document.getElementById(id).classList.remove('open');
+      }
+
+      function openConfirm(title, message, onConfirm) {
+        document.getElementById('confirmTitle').textContent = title;
+        document.getElementById('confirmMessage').textContent = message;
+        pendingConfirmFn = onConfirm;
+        openModal('confirmModal');
+      }
+
+      function computeMetrics() {
+        let bank = 0;
+        let cash = 0;
+
+        for (const tx of state.transactions) {
+          const amt = Number(tx.amount) || 0;
+          const fee = Number(tx.fee) || 0;
+          if (tx.type === 'income') {
+            if (tx.account === 'bank') bank += amt;
+            else cash += amt;
+          } else if (tx.type === 'expense') {
+            if (tx.account === 'bank') bank -= amt;
+            else cash -= amt;
+          } else if (tx.type === 'atm_withdrawal') {
+            bank -= (amt + fee);
+            cash += amt;
+          } else if (tx.type === 'loan_event') {
+            const delta = (tx.loanDirection === 'borrow' || tx.loanDirection === 'repay_owed') ? amt : -amt;
+            if (tx.account === 'bank') bank += delta;
+            else cash += delta;
+          } else if (tx.type === 'adjustment') {
+            if (tx.account === 'bank') bank += amt;
+            else cash += amt;
+          }
+        }
+
+        bank = Math.round(bank * 100) / 100;
+        cash = Math.round(cash * 100) / 100;
+
+        const withdrawableBank = bank >= 100 ? Math.floor(bank / 100) * 100 : 0;
+        const cardOnlyBank = Math.round((bank - withdrawableBank) * 100) / 100;
+        const reachableCash = Math.round((cash + withdrawableBank) * 100) / 100;
+        const totalOnHand = Math.round((bank + cash) * 100) / 100;
+
+        let debtOwed = 0;
+        let activeOweCount = 0;
+        let friendsOweMe = 0;
+        let totalRepaid = 0;
+
+        for (const loan of state.loans) {
+          const paid = (loan.payments || []).reduce((s, p) => s + (Number(p.amount) || 0), 0);
+          const rem = Math.max(0, Math.round(((Number(loan.amount) || 0) - paid) * 100) / 100);
+          totalRepaid += paid;
+          if (loan.direction === 'owe') {
+            debtOwed += rem;
+            if (rem > 0) activeOweCount++;
+          } else {
+            friendsOweMe += rem;
+          }
+        }
+
+        debtOwed = Math.round(debtOwed * 100) / 100;
+        friendsOweMe = Math.round(friendsOweMe * 100) / 100;
+        totalRepaid = Math.round(totalRepaid * 100) / 100;
+
+        const safeToSpend = Math.round((totalOnHand - debtOwed) * 100) / 100;
+        const totalGoalsSaved = state.goals.reduce((s, g) => s + (Number(g.saved) || 0), 0);
+        const afterGoals = Math.round((safeToSpend - totalGoalsSaved) * 100) / 100;
+
+        const periodTxs = state.transactions.filter(t =>
+          state.selectedMonth === 'all' ? true : (t.date || '').startsWith(state.selectedMonth)
+        );
+        let periodFreelance = 0;
+        let periodSalary = 0;
+        let periodFixed = 0;
+        let periodVariable = 0;
+        const categoryTotals = {};
+
+        for (const tx of periodTxs) {
+          const amt = Number(tx.amount) || 0;
+          if (tx.type === 'income') {
+            if (tx.source === 'salary') periodSalary += amt;
+            else periodFreelance += amt;
+          } else if (tx.type === 'expense') {
+            if (tx.expenseKind === 'fixed') periodFixed += amt;
+            else periodVariable += amt;
+            const cat = tx.category || 'Other';
+            categoryTotals[cat] = (categoryTotals[cat] || 0) + amt;
+          } else if (tx.type === 'atm_withdrawal' && (Number(tx.fee) || 0) > 0) {
+            const f = Number(tx.fee);
+            periodVariable += f;
+            categoryTotals['ATM Fees'] = (categoryTotals['ATM Fees'] || 0) + f;
+          }
+        }
+
+        return {
+          bank,
+          cash,
+          withdrawableBank,
+          cardOnlyBank,
+          reachableCash,
+          totalOnHand,
+          debtOwed,
+          activeOweCount,
+          friendsOweMe,
+          totalRepaid,
+          safeToSpend,
+          totalGoalsSaved,
+          afterGoals,
+          periodTxs,
+          periodFreelance: Math.round(periodFreelance * 100) / 100,
+          periodSalary: Math.round(periodSalary * 100) / 100,
+          periodFixed: Math.round(periodFixed * 100) / 100,
+          periodVariable: Math.round(periodVariable * 100) / 100,
+          periodExpenses: Math.round((periodFixed + periodVariable) * 100) / 100,
+          categoryTotals
+        };
+      }
+
+      function applyTheme() {
+        const html = document.documentElement;
+        if (state.theme === 'dark') html.classList.add('dark');
+        else html.classList.remove('dark');
+      }
+
+      function renderCharts(m) {
+        const isDark = state.theme === 'dark';
+        const textColor = isDark ? '#a9b49f' : '#4a5744';
+        const gridColor = isDark ? 'rgba(199,154,69,0.14)' : 'rgba(19,38,30,0.1)';
+
+        const cfCtx = document.getElementById('cashflowChart').getContext('2d');
+        if (cashflowChart) cashflowChart.destroy();
+
+        {
+          const anchor = state.selectedMonth === 'all' ? currentMonthStr() : state.selectedMonth;
+          const months = [];
+          for (let i = -5; i <= 0; i++) months.push(shiftMonth(anchor, i));
+          const labels = months.map(ym => {
+            const [y, mo] = ym.split('-').map(Number);
+            return new Date(y, mo - 1, 1).toLocaleDateString('en-US', { month: 'short' });
+          });
+          const incSeries = months.map(ym => {
+            let sum = 0;
+            for (const tx of state.transactions) {
+              if (tx.type === 'income' && (tx.date || '').startsWith(ym)) sum += Number(tx.amount) || 0;
+            }
+            return Math.round(sum * 100) / 100;
+          });
+          const expSeries = months.map(ym => {
+            let sum = 0;
+            for (const tx of state.transactions) {
+              if ((tx.date || '').startsWith(ym)) {
+                if (tx.type === 'expense') sum += Number(tx.amount) || 0;
+                else if (tx.type === 'atm_withdrawal' && (Number(tx.fee) || 0) > 0) sum += Number(tx.fee) || 0;
+              }
+            }
+            return Math.round(sum * 100) / 100;
+          });
+
+          cashflowChart = new Chart(cfCtx, {
+            type: 'bar',
+            data: {
+              labels,
+              datasets: [
+                { label: 'Income', data: incSeries, backgroundColor: '#4f9d76', borderRadius: 8, maxBarThickness: 26 },
+                { label: 'Expenses', data: expSeries, backgroundColor: '#c4603f', borderRadius: 8, maxBarThickness: 26 }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              animation: false,
+              plugins: {
+                legend: { position: 'top', align: 'end', labels: { color: textColor, boxWidth: 10, font: { size: 11 } } },
+                tooltip: { callbacks: { label: (ctx) => `${ctx.dataset.label}: ${formatDH(ctx.parsed.y)}` } }
+              },
+              scales: {
+                x: { grid: { display: false }, ticks: { color: textColor, font: { size: 11 } } },
+                y: {
+                  beginAtZero: true,
+                  grid: { color: gridColor },
+                  ticks: { color: textColor, font: { size: 11 }, callback: (v) => v + ' DH' }
+                }
+              }
+            }
+          });
+        }
+
+        const cats = Object.entries(m.categoryTotals).sort((a, b) => b[1] - a[1]);
+        const total = cats.reduce((a, c) => a + c[1], 0);
+        document.getElementById('categoryBars').innerHTML = cats.length
+          ? cats.map(([name, val]) => `
+              <div>
+                <div class="flex justify-between gap-3 text-sm"><span class="truncate">${escapeHtml(name)}</span><span class="tabular-nums font-semibold shrink-0">${formatDH(val)} <span class="text-slate-500 font-normal">${Math.round(val / total * 100)}%</span></span></div>
+                <div class="h-2 mt-1 rounded-full bg-slate-100 dark:bg-slate-800"><div class="h-full rounded-full bg-rose-500" style="width:${val / cats[0][1] * 100}%"></div></div>
+              </div>`).join('')
+          : '<p class="text-sm text-slate-500">No expenses in this period.</p>';
+      }
+
+      function renderTxRow(tx, allowEdit) {
+        let icon = 'arrow-down-left';
+        let badgeBg = 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400';
+        let sign = '+';
+        let amountClass = 'text-emerald-600 dark:text-emerald-400';
+        let title = tx.category || 'Income';
+        let subtitleParts = allowEdit ? [] : [niceDate(tx.date)];
+
+        if (tx.type === 'income') {
+          icon = tx.source === 'salary' ? 'briefcase' : 'laptop';
+          title = tx.source === 'salary' ? 'Salary' : 'Freelance';
+          subtitleParts.push(tx.account === 'bank' ? 'Bank' : 'Wallet Cash');
+          if (tx.origCurrency && tx.origCurrency !== 'MAD' && tx.origAmount) {
+            subtitleParts.push(`${tx.origAmount} ${tx.origCurrency}`);
+          }
+        } else if (tx.type === 'expense') {
+          icon = 'arrow-up-right';
+          badgeBg = 'bg-rose-500/12 text-rose-600 dark:text-rose-400';
+          sign = '-';
+          amountClass = 'text-rose-600 dark:text-rose-400';
+          subtitleParts.push(tx.expenseKind === 'fixed' ? 'Fixed' : 'Daily');
+          subtitleParts.push(tx.account === 'bank' ? 'Bank/Card' : 'Cash');
+        } else if (tx.type === 'atm_withdrawal') {
+          icon = 'banknote';
+          badgeBg = 'bg-sky-500/12 text-sky-600 dark:text-sky-400';
+          sign = '';
+          amountClass = 'text-sky-600 dark:text-sky-400';
+          title = 'ATM Cash Out';
+          subtitleParts.push('Bank → Cash');
+          if (tx.fee > 0) subtitleParts.push(`Fee: ${formatDH(tx.fee)}`);
+        } else if (tx.type === 'loan_event') {
+          icon = 'users';
+          badgeBg = 'bg-amber-500/12 text-amber-600 dark:text-amber-400';
+          const isIn = tx.loanDirection === 'borrow' || tx.loanDirection === 'repay_owed';
+          sign = isIn ? '+' : '-';
+          amountClass = 'text-amber-600 dark:text-amber-400';
+          subtitleParts.push(tx.account === 'bank' ? 'Bank' : 'Cash');
+        } else if (tx.type === 'adjustment') {
+          icon = 'refresh-cw';
+          badgeBg = 'bg-teal-500/12 text-teal-600 dark:text-teal-400';
+          sign = '+';
+          amountClass = 'text-teal-600 dark:text-teal-400';
+          title = tx.category || 'Balance Sync';
+          subtitleParts.push(tx.account === 'bank' ? 'Bank' : 'Cash');
+        }
+
+        const canEdit = allowEdit && (tx.type === 'income' || tx.type === 'expense');
+        if (tx.note) subtitleParts.push(tx.note);
+        const main = `
+              <span class="w-10 h-10 rounded-2xl ${badgeBg} flex items-center justify-center shrink-0"><i data-lucide="${icon}" class="w-4 h-4"></i></span>
+              <span class="min-w-0 flex-1">
+                <span class="block text-sm font-semibold truncate">${escapeHtml(title)}</span>
+                <span class="block text-xs text-slate-500 dark:text-slate-400 truncate">${escapeHtml(subtitleParts.join(' · '))}</span>
+              </span>
+              <span class="text-sm font-bold tabular-nums shrink-0 ${amountClass}">${sign}${formatDH(Math.abs(tx.amount))}</span>`;
+        return `
+          <div class="flex items-center gap-1">
+            ${canEdit
+              ? `<button data-edit-tx="${tx.id}" class="flex-1 min-w-0 flex items-center gap-3 py-3 text-left" title="Edit">${main}</button>`
+              : `<div class="flex-1 min-w-0 flex items-center gap-3 py-3">${main}</div>`}
+            ${allowEdit ? `<button data-delete-tx="${tx.id}" class="icon-btn" aria-label="Delete ${escapeHtml(title)}"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : ''}
+          </div>`;
+      }
+
+      function renderLoanCard(loan) {
+        const paid = (loan.payments || []).reduce((s, p) => s + (Number(p.amount) || 0), 0);
+        const total = Number(loan.amount) || 0;
+        const rem = Math.max(0, Math.round((total - paid) * 100) / 100);
+        const pct = total > 0 ? Math.min(100, Math.round((paid / total) * 100)) : 100;
+        const isSettled = rem <= 0;
+        const isOwe = loan.direction === 'owe';
+
+        let dueBadge = '';
+        if (loan.dueDate && !isSettled) {
+          const overdue = loan.dueDate < todayStr();
+          dueBadge = `<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${overdue ? 'bg-rose-500/15 text-rose-500' : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'}">${overdue ? dueText(loan.dueDate) : 'Due ' + niceDate(loan.dueDate)}</span>`;
+        }
+
+        const paymentsHtml = (loan.payments || []).length > 0 ? `
+          <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800/80 space-y-1.5">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Repayment History</div>
+            ${loan.payments.map(p => `
+              <div class="flex items-center justify-between text-[11px] text-slate-600 dark:text-slate-300">
+                <span>${niceDate(p.date)} · ${p.account === 'bank' ? 'Bank' : 'Cash'}${p.note ? ' · ' + escapeHtml(p.note) : ''}</span>
+                <span class="font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">${formatDH(p.amount)}</span>
+              </div>
+            `).join('')}
+          </div>
+        ` : '';
+
+        return `
+          <div class="rounded-3xl bg-white/90 dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800/80 p-5 sm:p-6 shadow-sm flex flex-col justify-between">
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <h4 class="text-sm font-bold">${escapeHtml(loan.person)}</h4>
+                    ${dueBadge}
+                    ${isSettled ? '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-500">Settled</span>' : ''}
+                  </div>
+                  <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">${niceDate(loan.date)}${loan.note ? ' · ' + escapeHtml(loan.note) : ''}</p>
+                </div>
+                <button data-delete-loan="${loan.id}" class="p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-rose-500 transition cursor-pointer" title="Delete loan">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+
+              <div class="mt-4 flex items-end justify-between">
+                <div>
+                  <div class="text-[11px] text-slate-500 dark:text-slate-400">Remaining</div>
+                  <div class="text-xl font-bold tabular-nums ${isSettled ? 'text-emerald-500' : (isOwe ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400')}">${formatDH(rem)}</div>
+                </div>
+                <div class="text-right text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                  Paid ${formatDH(paid)} / ${formatDH(total)}
+                </div>
+              </div>
+
+              <div class="w-full h-2 rounded-full bg-slate-200/80 dark:bg-slate-800 overflow-hidden mt-2.5">
+                <div class="h-full rounded-full transition-all duration-700 ease-out ${isSettled ? 'bg-emerald-500' : (isOwe ? 'bg-amber-500' : 'bg-emerald-500')}" style="width: ${pct}%"></div>
+              </div>
+
+              ${paymentsHtml}
+            </div>
+
+            <div class="mt-5 pt-3.5 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2">
+              <button data-copy-loan="${loan.id}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-semibold transition active:scale-95 cursor-pointer" title="Copy WhatsApp-ready summary">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                <span>Copy Recap</span>
+              </button>
+              ${!isSettled ? `
+                <button data-repay-loan="${loan.id}" class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition active:scale-95 cursor-pointer">
+                  <i data-lucide="check-circle" class="w-3.5 h-3.5"></i>
+                  <span>${isOwe ? 'Record Payment' : 'Record Received'}</span>
+                </button>
+              ` : '<span class="text-[11px] font-semibold text-emerald-500">All settled</span>'}
+            </div>
+          </div>
+        `;
+      }
+
+      // Unpaid installments in date order, each checked against the money available by then
+      function forecast(safe) {
+        const today = todayStr();
+        let total = 0;
+        const rows = (state.plans || [])
+          .flatMap(plan => plan.installments.filter(i => !i.paidDate).map(i => ({ ...i, plan })))
+          .sort((a, b) => a.due.localeCompare(b.due))
+          .map(i => {
+            total = Math.round((total + i.amount) * 100) / 100;
+            const expected = (state.pending || [])
+              .filter(p => p.expectedDate && p.expectedDate >= today && p.expectedDate <= i.due)
+              .reduce((a, p) => a + Number(p.amount), 0);
+            const short = Math.max(0, Math.round((total - safe - expected) * 100) / 100);
+            const status = total <= safe ? 'covered' : short === 0 ? 'pending' : 'short';
+            return { ...i, status, short };
+          });
+        // Monthly amount to save so every date is met, without relying on unpaid client work
+        const now = new Date();
+        const monthly = Math.max(0, ...rows.map((r, idx) => {
+          const [y, m] = r.due.split('-').map(Number);
+          const months = Math.max(1, (y - now.getFullYear()) * 12 + m - 1 - now.getMonth());
+          const cum = rows.slice(0, idx + 1).reduce((a, x) => a + x.amount, 0);
+          return (cum - Math.max(0, safe)) / months;
+        }));
+        return { rows, total, monthly: Math.ceil(monthly) };
+      }
+
+      const STATUS = {
+        covered: ['Covered today', 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-300'],
+        pending: ['Needs client payments', 'bg-amber-500/20 text-amber-600 dark:text-amber-300'],
+        short: ['Short', 'bg-rose-500/20 text-rose-600 dark:text-rose-300']
+      };
+
+      function installmentRow(r, showPlan) {
+        const [label, cls] = STATUS[r.status];
+        const d = new Date(r.due + 'T00:00:00');
+        return `
+          <div class="flex items-center gap-3 py-3 border-t border-slate-200 dark:border-slate-800">
+            <div class="w-12 shrink-0 text-center leading-tight">
+              <div class="money text-xl font-semibold">${d.getDate()}</div>
+              <div class="text-xs font-bold uppercase text-amber-600 dark:text-amber-400">${d.toLocaleDateString('en-GB', { month: 'short' })}</div>
+            </div>
+            <div class="min-w-0 flex-1">
+              ${showPlan ? `<div class="text-sm font-semibold break-words">${escapeHtml(r.plan.name)}</div>` : ''}
+              <div class="money text-base font-semibold">${formatDH(r.amount)}</div>
+              <span class="inline-block mt-0.5 px-2 py-0.5 rounded-full text-xs font-semibold ${cls}">${label}${r.status === 'short' ? ' ' + formatDH(r.short) : ''}</span>
+              <span class="text-xs text-slate-500 dark:text-slate-400 ml-1">${dueText(r.due)}</span>
+            </div>
+            <button data-pay-inst="${r.id}" class="chip">Pay</button>
+          </div>`;
+      }
+
+      function renderPlans(m) {
+        const f = forecast(m.safeToSpend);
+        document.getElementById('commitRow').classList.toggle('hidden', !f.total);
+        document.getElementById('kpiCommitted').textContent = formatDH(f.total);
+
+        const summary = f.total ? `
+          <div class="flex flex-wrap justify-between gap-x-4 gap-y-1 pb-3">
+            <div><div class="money text-3xl font-semibold">${formatDH(f.total)}</div><div class="text-xs text-slate-500 dark:text-slate-400">still to pay</div></div>
+            <div class="text-right"><div class="money text-3xl font-semibold ${f.monthly ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'}">${f.monthly ? formatDH(f.monthly) : 'Ready'}</div><div class="text-xs text-slate-500 dark:text-slate-400">${f.monthly ? 'to set aside each month' : 'your balance covers it all'}</div></div>
+          </div>` : '';
+        document.getElementById('homeCommitments').innerHTML = f.total
+          ? summary + f.rows.slice(0, 3).map(r => installmentRow(r, true)).join('') +
+            '<p class="text-xs text-slate-500 dark:text-slate-400 pt-2">Compared with safe to spend today. Daily living costs and savings goals are not deducted.</p>'
+          : '<p class="py-3 text-sm text-slate-500">Add your training installments to see if you will have enough on each date.</p>';
+
+        document.getElementById('plansContainer').innerHTML = (state.plans || []).length
+          ? state.plans.map(plan => {
+              const all = plan.installments;
+              const paid = all.filter(i => i.paidDate);
+              const sum = (l) => Math.round(l.reduce((a, i) => a + i.amount, 0) * 100) / 100;
+              const pct = sum(all) ? sum(paid) / sum(all) * 100 : 0;
+              return `
+                <article class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5">
+                  <div class="flex items-center gap-1">
+                    <h3 class="display text-lg font-semibold flex-1 min-w-0 truncate">${escapeHtml(plan.name)}</h3>
+                    <button data-edit-plan="${plan.id}" class="icon-btn" aria-label="Edit plan"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                    <button data-delete-plan="${plan.id}" class="icon-btn" aria-label="Delete plan"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                  </div>
+                  <div class="text-sm text-slate-500 dark:text-slate-400">${formatDH(sum(paid))} paid of ${formatDH(sum(all))}</div>
+                  <div class="h-2 my-3 rounded-full bg-slate-100 dark:bg-slate-800"><div class="h-full rounded-full bg-amber-400" style="width:${pct}%"></div></div>
+                  ${f.rows.filter(r => r.plan.id === plan.id).map(r => installmentRow(r, false)).join('')}
+                  ${paid.map(i => `<div class="flex justify-between gap-3 py-2.5 border-t border-slate-200 dark:border-slate-800 text-sm text-slate-500 dark:text-slate-400"><span>✓ Paid ${niceDate(i.paidDate)}</span><span class="tabular-nums">${formatDH(i.amount)}</span></div>`).join('')}
+                </article>`;
+            }).join('')
+          : '<p class="rounded-3xl border border-dashed border-slate-300 dark:border-slate-700 py-8 px-4 text-center text-sm text-slate-500">No payment plans yet.</p>';
+      }
+
+      // Plan form
+      function planRow(i) {
+        const box = 'px-3 py-2 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700';
+        const row = document.createElement('div');
+        row.className = 'flex gap-2 items-center';
+        row.dataset.id = i.id || '';
+        row.innerHTML = `<input type="date" required aria-label="Due date" value="${i.due || ''}" class="flex-1 w-0 ${box}" />
+          <input type="number" inputmode="decimal" required min="0.01" step="0.01" aria-label="Amount in DH" placeholder="DH" value="${i.amount || ''}" class="w-28 ${box}" />
+          <button type="button" class="icon-btn" aria-label="Remove installment">✕</button>`;
+        row.querySelector('button').onclick = () => { row.remove(); planSum(); };
+        document.getElementById('planRows').appendChild(row);
+      }
+      function planSum() {
+        const t = [...document.querySelectorAll('#planRows input[type=number]')].reduce((a, x) => a + (parseFloat(x.value) || 0), 0);
+        document.getElementById('planSum').textContent = `Schedule total: ${formatDH(Math.round(t * 100) / 100)}`;
+      }
+      // Split a total over monthly dates; leftover centimes go on the last one
+      function buildSchedule() {
+        const total = parseFloat(document.getElementById('planTotal').value) || 0;
+        const count = Math.min(24, Math.max(1, parseInt(document.getElementById('planCount').value, 10) || 1));
+        const first = document.getElementById('planFirst').value;
+        if (!first) return;
+        const [y, m, d] = first.split('-').map(Number);
+        const each = Math.floor(total * 100 / count);
+        document.getElementById('planRows').innerHTML = '';
+        for (let n = 0; n < count; n++) {
+          const month = shiftMonth(first.slice(0, 7), n);
+          const [yy, mm] = month.split('-').map(Number);
+          const day = Math.min(d, new Date(yy, mm, 0).getDate());
+          const cents = n === count - 1 ? Math.round(total * 100) - each * (count - 1) : each;
+          planRow({ due: `${month}-${String(day).padStart(2, '0')}`, amount: total ? cents / 100 : '' });
+        }
+        planSum();
+      }
+      function openPlanModal(plan) {
+        document.getElementById('planForm').reset();
+        document.getElementById('planRows').innerHTML = '';
+        document.getElementById('planEditId').value = plan ? plan.id : '';
+        document.getElementById('planTitle').textContent = plan ? 'Edit payment plan' : 'New payment plan';
+        document.getElementById('planBuilder').classList.toggle('hidden', !!plan);
+        if (plan) {
+          document.getElementById('planName').value = plan.name;
+          plan.installments.filter(i => !i.paidDate).forEach(planRow);
+          planSum();
+        } else {
+          const now = new Date();
+          const year = now.getMonth() >= 1 ? now.getFullYear() + 1 : now.getFullYear();
+          document.getElementById('planFirst').value = `${year}-02-01`;
+          buildSchedule();
+        }
+        openModal('planModal');
+      }
+      ['planTotal', 'planCount', 'planFirst'].forEach(id => document.getElementById(id).addEventListener('input', buildSchedule));
+      document.getElementById('planRows').addEventListener('input', planSum);
+      document.getElementById('btnPlanRow').addEventListener('click', () => planRow({}));
+      document.getElementById('planForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const editId = document.getElementById('planEditId').value;
+        const name = document.getElementById('planName').value.trim();
+        const rows = [...document.querySelectorAll('#planRows > div')].map(r => {
+          const [date, amount] = r.querySelectorAll('input');
+          return { id: r.dataset.id || uid(), due: date.value, amount: Math.round(parseFloat(amount.value) * 100) / 100, paidDate: null };
+        });
+        const plan = state.plans.find(p => p.id === editId);
+        if (!name || (!rows.length && !(plan && plan.installments.some(i => i.paidDate)))) { showToast('Add at least one installment'); return; }
+        if (plan) { plan.name = name; plan.installments = [...plan.installments.filter(i => i.paidDate), ...rows]; }
+        else state.plans.push({ id: uid(), name, installments: rows });
+        saveState();
+        closeModal('planModal');
+        render();
+        showToast('Payment plan saved');
+      });
+
+      // Paying opens the expense form, so date and account can be checked first
+      let payingInst = null;
+      function payInstallment(id) {
+        const plan = state.plans.find(p => p.installments.some(i => i.id === id));
+        if (!plan) return;
+        const inst = plan.installments.find(i => i.id === id);
+        openTxModal('expense', null, { amount: inst.amount });
+        payingInst = { planId: plan.id, instId: inst.id };
+        document.getElementById('txPendingId').value = '';
+        document.getElementById('txNote').value = plan.name;
+        pick('txAccount', 'bank');
+        pick('expenseKind', 'fixed');
+        setCategory('Education & Training');
+        document.getElementById('txModalTitle').textContent = 'Pay installment';
+        updateAfter();
+      }
+
+      document.addEventListener('click', (e) => {
+        const hit = (a) => e.target.closest(`[${a}]`);
+        if (hit('data-new-plan')) openPlanModal();
+        else if (hit('data-edit-plan')) openPlanModal(state.plans.find(p => p.id === hit('data-edit-plan').dataset.editPlan));
+        else if (hit('data-pay-inst')) payInstallment(hit('data-pay-inst').dataset.payInst);
+        else if (hit('data-delete-plan')) {
+          const id = hit('data-delete-plan').dataset.deletePlan;
+          removeWithUndo('Plan deleted. Payments already made stay in Activity.', () => {
+            state.plans = state.plans.filter(p => p.id !== id);
+          });
+        }
+      });
+
+      function render() {
+        applyTheme();
+        const m = computeMetrics();
+
+        // Demo banner
+        const demoBanner = document.getElementById('demoBanner');
+        if (state.isDemo && !state.demoDismissed) demoBanner.classList.remove('hidden');
+        else demoBanner.classList.add('hidden');
+
+        // Period labels
+        const periodLabel = formatMonthLabel(state.selectedMonth);
+        document.querySelectorAll('.period-label').forEach(el => { el.textContent = periodLabel; });
+
+        document.querySelectorAll('.nav-tab').forEach(btn => {
+          if (btn.dataset.tab === state.activeTab) btn.setAttribute('aria-current', 'page');
+          else btn.removeAttribute('aria-current');
+        });
+        document.querySelectorAll('.tab-panel').forEach(panel => {
+          panel.classList.toggle('hidden', panel.id !== 'tab-' + state.activeTab);
+        });
+
+        const loanBadge = document.getElementById('navLoanBadge');
+        if (m.activeOweCount > 0) {
+          loanBadge.textContent = m.activeOweCount;
+          loanBadge.classList.remove('hidden');
+        } else {
+          loanBadge.classList.add('hidden');
+        }
+
+        // Animated KPI figures
+        const safeEl = document.getElementById('kpiSafeToSpend');
+        safeEl.className = 'text-5xl font-semibold tabular-nums mt-1 ' + (m.safeToSpend >= 0 ? 'text-slate-900 dark:text-white' : 'text-rose-600 dark:text-rose-400');
+        animateDH('kpiSafeToSpend', m.safeToSpend);
+        animateDH('kpiBankTotal', m.bank);
+        animateDH('kpiWalletCash', m.cash);
+        animateDH('kpiDebtOwed', m.debtOwed);
+
+        document.getElementById('kpiTotalOnHand').textContent = formatDH(m.totalOnHand);
+        document.getElementById('kpiAfterGoals').textContent = formatDH(m.afterGoals);
+        document.getElementById('kpiMinusDebt').textContent = '− ' + formatDH(m.debtOwed);
+        document.getElementById('goalsRow').classList.toggle('hidden', !m.totalGoalsSaved);
+
+        document.getElementById('kpiBankWithdrawable').textContent = formatDH(m.withdrawableBank);
+        document.getElementById('kpiBankCardOnly').textContent = formatDH(m.cardOnlyBank);
+
+        document.getElementById('kpiReachableCash').textContent = formatDH(m.reachableCash);
+        document.getElementById('kpiDebtCount').textContent = `${m.activeOweCount} open loan${m.activeOweCount === 1 ? '' : 's'}`;
+        document.getElementById('kpiFriendsOweMe').textContent = formatDH(m.friendsOweMe);
+
+        // Period Strip
+        document.getElementById('periodFreelance').textContent = formatDH(m.periodFreelance);
+        document.getElementById('periodSalary').textContent = formatDH(m.periodSalary);
+        document.getElementById('periodExpenses').textContent = formatDH(m.periodExpenses);
+        document.getElementById('periodFixed').textContent = formatDH(m.periodFixed);
+        document.getElementById('periodVariable').textContent = formatDH(m.periodVariable);
+
+        // Waiting to be paid
+        const pendingList = [...(state.pending || [])].sort(byDue('expectedDate'));
+        const pendingTotal = Math.round(pendingList.reduce((a, x) => a + (Number(x.amount) || 0), 0) * 100) / 100;
+        document.getElementById('pendingTotalBadge').textContent = `${formatDH(pendingTotal)} · not counted until received`;
+        document.getElementById('pendingListContainer').innerHTML = pendingList.length
+          ? pendingList.map(item => {
+              const late = item.expectedDate && daysFromToday(item.expectedDate) < 0;
+              return `
+              <div class="py-3 flex items-center gap-2">
+                <div class="min-w-0 flex-1">
+                  <div class="text-sm font-semibold truncate">${escapeHtml(item.client)}</div>
+                  <div class="text-xs ${late ? 'text-rose-500' : 'text-slate-500 dark:text-slate-400'}"><strong class="tabular-nums text-indigo-600 dark:text-indigo-400">${formatDH(item.amount)}</strong> · ${dueText(item.expectedDate)}${item.origCurrency && item.origCurrency !== 'MAD' && item.origAmount ? ` · ${item.origAmount} ${item.origCurrency}` : ''}</div>
+                </div>
+                <button data-receive-pending="${item.id}" class="chip text-emerald-600 dark:text-emerald-400">Received</button>
+                <button data-delete-pending="${item.id}" class="icon-btn" aria-label="Remove ${escapeHtml(item.client)}"><i data-lucide="x" class="w-4 h-4"></i></button>
+              </div>`;
+            }).join('')
+          : '<p class="py-6 text-sm text-slate-500">Nothing waiting. Add a client payment you expect.</p>';
+
+        const recent = [...m.periodTxs].sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 5);
+        document.getElementById('overviewRecentList').innerHTML = recent.length
+          ? recent.map(t => renderTxRow(t, false)).join('')
+          : `<p class="py-8 text-center text-sm text-slate-500">No entries for ${periodLabel}.</p>`;
+
+        const due = state.loans.filter(l => l.direction === 'owe' && leftOf(l) > 0).sort(byDue('dueDate'));
+        document.getElementById('overviewLoansList').innerHTML = due.length
+          ? due.map(l => `
+              <div class="py-3 flex items-center gap-3">
+                <div class="min-w-0 flex-1">
+                  <div class="text-sm font-semibold truncate">${escapeHtml(l.person)}</div>
+                  <div class="text-xs ${l.dueDate && daysFromToday(l.dueDate) < 0 ? 'text-rose-500' : 'text-slate-500 dark:text-slate-400'}"><strong class="tabular-nums text-amber-600 dark:text-amber-400">${formatDH(leftOf(l))}</strong> · ${dueText(l.dueDate)}</div>
+                </div>
+                <button data-repay-loan="${l.id}" class="chip text-emerald-600 dark:text-emerald-400">Pay</button>
+              </div>`).join('')
+          : '<p class="py-6 text-sm text-slate-500">You don\'t owe anyone.</p>';
+
+        // Transactions Tab
+        const f = state.txFilter;
+        const filteredTxs = [...m.periodTxs]
+          .filter(tx => {
+            if (f.account !== 'all' && tx.account !== f.account) return false;
+            if (f.type === 'freelance' && !(tx.type === 'income' && tx.source === 'freelance')) return false;
+            if (f.type === 'salary' && !(tx.type === 'income' && tx.source === 'salary')) return false;
+            if (f.type === 'fixed' && !(tx.type === 'expense' && tx.expenseKind === 'fixed')) return false;
+            if (f.type === 'variable' && !(tx.type === 'expense' && tx.expenseKind === 'variable')) return false;
+            if (f.type === 'atm_withdrawal' && tx.type !== 'atm_withdrawal') return false;
+            if (f.type === 'loan_event' && tx.type !== 'loan_event') return false;
+            if (f.search) {
+              const q = f.search.toLowerCase();
+              const hay = `${tx.category || ''} ${tx.note || ''} ${tx.source || ''}`.toLowerCase();
+              if (!hay.includes(q)) return false;
+            }
+            return true;
+          })
+          .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+        const sum = (type) => Math.round(filteredTxs.filter(t => t.type === type).reduce((a, t) => a + Number(t.amount), 0) * 100) / 100;
+        document.getElementById('txTotals').textContent = `${filteredTxs.length} entries · ${formatDH(sum('income'))} income · ${formatDH(sum('expense'))} spent`;
+        let lastDay = '';
+        document.getElementById('txListContainer').innerHTML = filteredTxs.length
+          ? filteredTxs.map(t => {
+              const head = t.date !== lastDay ? `<h3 class="pt-4 pb-1 text-xs font-bold text-slate-500 dark:text-slate-400">${niceDate(t.date)}</h3>` : '';
+              lastDay = t.date;
+              return head + renderTxRow(t, true);
+            }).join('')
+          : '<p class="py-12 text-center text-sm text-slate-500">Nothing matches. Try another month or filter.</p>';
+
+        // Loans Tab
+        document.getElementById('loansSummaryOwe').textContent = formatDH(m.debtOwed);
+        document.getElementById('loansSummaryOwed').textContent = formatDH(m.friendsOweMe);
+        document.getElementById('loansSummaryRepaid').textContent = formatDH(m.totalRepaid);
+
+        document.querySelectorAll('.loan-subtab').forEach(btn => {
+          const active = btn.dataset.loanSubtab === state.loansSubTab;
+          btn.classList.toggle('bg-white', active);
+          btn.classList.toggle('dark:bg-slate-800', active);
+          btn.classList.toggle('shadow-sm', active);
+          btn.classList.toggle('text-slate-900', active);
+          btn.classList.toggle('dark:text-white', active);
+          btn.classList.toggle('text-slate-500', !active);
+        });
+
+        const dirLoans = state.loans.filter(l => l.direction === state.loansSubTab);
+        const activeLoans = [];
+        const settledLoans = [];
+        for (const l of dirLoans) {
+          const paid = (l.payments || []).reduce((s, p) => s + (Number(p.amount) || 0), 0);
+          if (l.amount - paid > 0.005) activeLoans.push(l);
+          else settledLoans.push(l);
+        }
+
+        document.getElementById('loansActiveContainer').innerHTML = activeLoans.length
+          ? activeLoans.map(renderLoanCard).join('')
+          : `<div class="col-span-full rounded-3xl bg-white/90 dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800/80 py-12 text-center text-xs text-slate-500 dark:text-slate-400">No active loans in this tab.</div>`;
+
+        const settledWrap = document.getElementById('loansSettledWrapper');
+        if (settledLoans.length) {
+          settledWrap.classList.remove('hidden');
+          document.getElementById('loansSettledContainer').innerHTML = settledLoans.map(renderLoanCard).join('');
+        } else {
+          settledWrap.classList.add('hidden');
+        }
+
+        // Savings Goals Tab
+        const goalsEl = document.getElementById('goalsContainer');
+        goalsEl.innerHTML = state.goals.length
+          ? state.goals.map(g => {
+              const pct = g.target > 0 ? Math.min(100, Math.round((g.saved / g.target) * 100)) : 0;
+              return `
+                <div class="rounded-3xl bg-white/90 dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800/80 p-5 sm:p-6 shadow-sm flex flex-col justify-between">
+                  <div>
+                    <div class="flex items-start justify-between gap-2">
+                      <div>
+                        <h4 class="text-sm font-bold">${escapeHtml(g.name)}</h4>
+                        ${g.note ? `<p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">${escapeHtml(g.note)}</p>` : ''}
+                      </div>
+                      <div class="flex items-center gap-1">
+                        <button data-edit-goal="${g.id}" class="p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-sky-500 transition cursor-pointer"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                        <button data-delete-goal="${g.id}" class="p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-rose-500 transition cursor-pointer"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                      </div>
+                    </div>
+                    <div class="mt-4 flex items-baseline justify-between">
+                      <span class="text-xl font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">${formatDH(g.saved)}</span>
+                      <span class="text-xs text-slate-500 dark:text-slate-400 tabular-nums">of ${formatDH(g.target)} (${pct}%)</span>
+                    </div>
+                    <div class="w-full h-2 rounded-full bg-slate-200/80 dark:bg-slate-800 overflow-hidden mt-2.5">
+                      <div class="h-full bg-emerald-500 rounded-full transition-all duration-700 ease-out" style="width:${pct}%"></div>
+                    </div>
+                  </div>
+                  <div class="mt-5 pt-3.5 border-t border-slate-100 dark:border-slate-800/80 flex items-center gap-2">
+                    <input type="number" inputmode="decimal" min="1" step="1" placeholder="Amount" aria-label="Amount for ${escapeHtml(g.name)}" data-goal-input="${g.id}" class="flex-1 w-0 px-3 py-2 rounded-full bg-slate-100 dark:bg-slate-800" />
+                    <button data-goal-bump="${g.id}" data-sign="1" class="chip">Add</button>
+                    <button data-goal-bump="${g.id}" data-sign="-1" class="chip">Take out</button>
+                  </div>
+                </div>
+              `;
+            }).join('')
+          : `<div class="col-span-full rounded-3xl bg-white/90 dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800/80 py-12 text-center text-xs text-slate-500 dark:text-slate-400">No savings goals yet. Create a dry-month buffer to smooth out freelance income.</div>`;
+
+        renderPlans(m);
+
+        if (state.activeTab === 'overview') {
+          renderCharts(m);
+        }
+
+        if (window.lucide) window.lucide.createIcons();
+      }
+
+      // ==================== MODAL OPENERS ====================
+      const FIXED_CATS = ['Rent & Housing', 'Phone & Internet', 'Subscriptions & Online'];
+      const field = (id) => document.getElementById(id);
+      const pick = (name, value) => { document.querySelector(`input[name="${name}"][value="${value}"]`).checked = true; };
+
+      function setCategory(cat) {
+        const sel = field('txCategory');
+        if (![...sel.options].some(o => o.value === cat)) sel.add(new Option(cat, cat));
+        sel.value = cat;
+        document.querySelectorAll('[data-cat]').forEach(b => b.setAttribute('aria-pressed', b.dataset.cat === cat));
+      }
+
+      function setTxType(type) {
+        field('txFormType').value = type;
+        const isIncome = type === 'income';
+        field('txModalTitle').textContent = (field('txEditId').value ? 'Edit ' : 'Add ') + type;
+        field('fieldIncomeSource').classList.toggle('hidden', !isIncome);
+        field('fieldExpenseMeta').classList.toggle('hidden', isIncome);
+        document.querySelectorAll('[data-type]').forEach(b => b.setAttribute('aria-pressed', b.dataset.type === type));
+        const btn = field('txSubmitBtn');
+        btn.textContent = 'Save ' + type;
+        btn.className = 'w-full py-3.5 rounded-2xl text-sm font-bold text-white ' + (isIncome ? 'bg-emerald-600' : 'bg-rose-600');
+        updateFreelanceFxVisibility();
+        updateAfter();
+      }
+
+      // Show what the chosen account will hold after saving
+      function updateAfter() {
+        const account = document.querySelector('input[name="txAccount"]:checked').value;
+        const isIncome = field('txFormType').value === 'income';
+        const old = state.transactions.find(t => t.id === field('txEditId').value);
+        let bal = computeMetrics()[account];
+        if (old && old.account === account) bal += old.type === 'income' ? -old.amount : Number(old.amount);
+        const amt = parseFloat(field('txAmount').value) || 0;
+        const after = Math.round((bal + (isIncome ? amt : -amt)) * 100) / 100;
+        const name = account === 'bank' ? 'Bank' : 'Wallet';
+        field('txAfter').textContent = amt ? `${name} after saving: ${formatDH(after)}${after < 0 ? ' — more than you have' : ''}` : `${name} now: ${formatDH(bal)}`;
+        field('txAfter').className = 'text-xs mt-1.5 ' + (after < 0 ? 'text-rose-500 font-semibold' : 'text-slate-500');
+      }
+
+      function openTxModal(type, editTx, pendingItem) {
+        payingInst = null;
+        field('txForm').reset();
+        field('txEditId').value = editTx ? editTx.id : '';
+        field('txPendingId').value = pendingItem ? pendingItem.id : '';
+        field('typeSwitch').classList.toggle('hidden', !!(editTx || pendingItem));
+        const src = editTx || pendingItem || {};
+        field('txDate').value = editTx ? editTx.date : todayStr();
+        field('txAmount').value = src.amount || '';
+        field('txNote').value = editTx ? (editTx.note || '') : pendingItem ? pendingItem.client + (pendingItem.note ? ' — ' + pendingItem.note : '') : '';
+        field('txOrigCurrency').value = src.origCurrency || 'MAD';
+        field('txOrigAmount').value = src.origAmount || '';
+        field('fieldFreelanceFx').open = !!src.origAmount;
+        pick('txAccount', editTx ? editTx.account : type === 'income' ? 'bank' : (state.lastExpenseAccount || 'cash'));
+        pick('incomeSource', src.source || 'freelance');
+        pick('expenseKind', src.expenseKind || 'variable');
+        setCategory((editTx && editTx.category && type === 'expense') ? editTx.category : (state.lastCategory || 'Food & Coffee'));
+        if (!editTx && FIXED_CATS.includes(field('txCategory').value)) pick('expenseKind', 'fixed');
+        setTxType(type);
+        openModal('txModal');
+        if (!editTx && !pendingItem) field('txAmount').focus();
+      }
+
+      document.querySelectorAll('[data-type]').forEach(b => b.addEventListener('click', () => {
+        pick('txAccount', b.dataset.type === 'income' ? 'bank' : (state.lastExpenseAccount || 'cash'));
+        setTxType(b.dataset.type);
+      }));
+      document.querySelectorAll('[data-cat]').forEach(b => b.addEventListener('click', () => {
+        setCategory(b.dataset.cat);
+        pick('expenseKind', FIXED_CATS.includes(b.dataset.cat) ? 'fixed' : 'variable');
+      }));
+      document.querySelectorAll('[data-day]').forEach(b => b.addEventListener('click', () => {
+        const d = new Date();
+        d.setDate(d.getDate() + Number(b.dataset.day));
+        field('txDate').value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }));
+      field('txForm').addEventListener('input', updateAfter);
+      field('txForm').addEventListener('change', updateAfter);
+
+      function updateFreelanceFxVisibility() {
+        const isIncome = field('txFormType').value === 'income';
+        const src = document.querySelector('input[name="incomeSource"]:checked')?.value;
+        field('fieldFreelanceFx').classList.toggle('hidden', !(isIncome && src === 'freelance'));
+      }
+
+      function openAtmModal() {
+        const m = computeMetrics();
+        document.getElementById('atmMaxDisplay').textContent = formatDH(m.withdrawableBank);
+        document.getElementById('atmBankDisplay').textContent = formatDH(m.bank);
+        document.getElementById('atmRemainderDisplay').textContent = formatDH(m.cardOnlyBank);
+        document.getElementById('atmAmount').value = m.withdrawableBank >= 200 ? 200 : (m.withdrawableBank >= 100 ? 100 : '');
+        document.getElementById('atmDate').value = todayStr();
+        document.getElementById('atmFee').value = '0';
+        document.getElementById('atmError').classList.add('hidden');
+        openModal('atmModal');
+      }
+
+      function openLoanModal() {
+        document.getElementById('loanForm').reset();
+        document.getElementById('loanDate').value = todayStr();
+        document.getElementById('loanAffectBalance').checked = true;
+        document.querySelector(`input[name="loanDirection"][value="${state.loansSubTab || 'owe'}"]`).checked = true;
+        openModal('loanModal');
+      }
+
+      function openRepayModal(loanId) {
+        const loan = state.loans.find(l => l.id === loanId);
+        if (!loan) return;
+        const paid = (loan.payments || []).reduce((s, p) => s + (Number(p.amount) || 0), 0);
+        const rem = Math.max(0, Math.round((loan.amount - paid) * 100) / 100);
+        document.getElementById('repayLoanId').value = loan.id;
+        document.getElementById('repayModalTitle').textContent = loan.direction === 'owe'
+          ? `Repay ${loan.person}`
+          : `Payment from ${loan.person}`;
+        document.getElementById('repayRemainingDisplay').textContent = formatDH(rem);
+        document.getElementById('repayAmount').value = rem;
+        document.getElementById('repayAmount').max = rem;
+        document.getElementById('repayDate').value = todayStr();
+        document.getElementById('repayAccount').value = 'cash';
+        document.getElementById('repayAffectBalance').checked = true;
+        document.getElementById('repayNote').value = '';
+        document.getElementById('repayError').classList.add('hidden');
+        openModal('repayModal');
+      }
+
+      function openSyncModal(account) {
+        const m = computeMetrics();
+        const cur = account === 'bank' ? m.bank : m.cash;
+        document.getElementById('syncAccount').value = account;
+        document.getElementById('syncModalTitle').textContent = account === 'bank' ? 'Sync Real Bank Balance' : 'Sync Real Wallet Cash';
+        document.getElementById('syncCurrentDisplay').textContent = formatDH(cur);
+        document.getElementById('syncActualAmount').value = cur;
+        document.getElementById('syncNote').value = '';
+        updateSyncPreview();
+        openModal('syncModal');
+      }
+
+      function updateSyncPreview() {
+        const account = document.getElementById('syncAccount').value;
+        const m = computeMetrics();
+        const cur = account === 'bank' ? m.bank : m.cash;
+        const val = parseFloat(document.getElementById('syncActualAmount').value);
+        const box = document.getElementById('syncDiffPreview');
+        if (isNaN(val)) {
+          box.textContent = 'Enter your actual amount to preview the adjustment.';
+          return;
+        }
+        const diff = Math.round((val - cur) * 100) / 100;
+        if (Math.abs(diff) < 0.01) {
+          box.textContent = 'Matches your tracked balance — no adjustment needed.';
+        } else if (diff < 0) {
+          const cat = account === 'cash' ? 'Untracked Cash' : 'Bank Adjustment';
+          box.innerHTML = `Difference: <strong class="text-rose-500">-${formatDH(Math.abs(diff))}</strong> — will log as <strong>${cat}</strong> expense.`;
+        } else {
+          box.innerHTML = `Difference: <strong class="text-teal-500">+${formatDH(diff)}</strong> — will log as a <strong>Balance Sync</strong> adjustment (won't inflate Freelance/Salary).`;
+        }
+      }
+
+      function openPendingModal() {
+        document.getElementById('pendingForm').reset();
+        document.getElementById('pendingExpectedDate').value = todayStr();
+        openModal('pendingModal');
+      }
+
+      function openGoalModal(editGoal) {
+        document.getElementById('goalForm').reset();
+        document.getElementById('goalEditId').value = editGoal ? editGoal.id : '';
+        document.getElementById('goalModalTitle').textContent = editGoal ? 'Edit Savings Goal' : 'New Savings Goal';
+        if (editGoal) {
+          document.getElementById('goalName').value = editGoal.name;
+          document.getElementById('goalTarget').value = editGoal.target;
+          document.getElementById('goalSaved').value = editGoal.saved;
+          document.getElementById('goalNote').value = editGoal.note || '';
+        }
+        openModal('goalModal');
+      }
+
+      // ==================== EVENT LISTENERS ====================
+      document.querySelectorAll('[data-close-modal]').forEach(btn => {
+        btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
+      });
+
+      document.querySelectorAll('.modal-overlay').forEach(overlay => {
+        overlay.addEventListener('click', (e) => {
+          if (e.target === overlay) closeModal(overlay.id);
+        });
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          ['txModal', 'atmModal', 'loanModal', 'repayModal', 'goalModal', 'backupModal', 'syncModal', 'pendingModal', 'planModal', 'confirmModal'].forEach(closeModal);
+        }
+      });
+
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeTab = btn.dataset.tab;
+          saveState();
+          render();
+          window.scrollTo(0, 0);
+        });
+      });
+
+      document.querySelectorAll('.loan-subtab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.loansSubTab = btn.dataset.loanSubtab;
+          saveState();
+          render();
+        });
+      });
+
+      document.getElementById('btnViewAllTx').addEventListener('click', () => {
+        window.scrollTo(0, 0);
+        state.activeTab = 'transactions';
+        saveState();
+        render();
+      });
+
+      document.getElementById('btnViewAllLoans').addEventListener('click', () => {
+        state.activeTab = 'loans';
+        state.loansSubTab = 'owe';
+        saveState();
+        render();
+        window.scrollTo(0, 0);
+      });
+
+      document.querySelectorAll('[data-month]').forEach(btn => btn.addEventListener('click', () => {
+        const k = btn.dataset.month;
+        state.selectedMonth = k === 'all'
+          ? (state.selectedMonth === 'all' ? currentMonthStr() : 'all')
+          : shiftMonth(state.selectedMonth, k === 'prev' ? -1 : 1);
+        saveState();
+        render();
+      }));
+
+      document.getElementById('btnFab').addEventListener('click', () => openTxModal('expense'));
+      document.getElementById('toastUndo').addEventListener('click', () => {
+        const fn = undoFn;
+        undoFn = null;
+        if (fn) fn();
+      });
+
+      document.getElementById('btnToggleTheme').addEventListener('click', () => {
+        state.theme = state.theme === 'dark' ? 'light' : 'dark';
+        saveState();
+        render();
+      });
+
+      document.getElementById('btnDismissDemo').addEventListener('click', () => {
+        state.demoDismissed = true;
+        saveState();
+        render();
+      });
+      document.getElementById('btnClearDemo').addEventListener('click', () => {
+        openConfirm('Start Fresh (0 DH)?', 'This clears the sample entries so you can enter your real balances and loans.', () => {
+          state = createEmptyState();
+          saveState();
+          render();
+          showToast('Cleared! Ready for your real numbers.');
+        });
+      });
+
+      document.getElementById('btnAddIncome').addEventListener('click', () => openTxModal('income'));
+      document.getElementById('btnAddExpense').addEventListener('click', () => openTxModal('expense'));
+      document.getElementById('btnOpenAtm').addEventListener('click', openAtmModal);
+      document.getElementById('btnAddLoan').addEventListener('click', openLoanModal);
+      document.getElementById('btnAddLoanInline').addEventListener('click', openLoanModal);
+      document.getElementById('btnAddGoal').addEventListener('click', () => openGoalModal());
+      document.getElementById('btnOpenBackup').addEventListener('click', () => { showLastBackup(); openModal('backupModal'); });
+      document.getElementById('btnAddPending').addEventListener('click', openPendingModal);
+      document.getElementById('syncActualAmount').addEventListener('input', updateSyncPreview);
+
+      document.getElementById('syncForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const account = document.getElementById('syncAccount').value;
+        const actual = Math.round(parseFloat(document.getElementById('syncActualAmount').value) * 100) / 100;
+        if (isNaN(actual)) return;
+        const m = computeMetrics();
+        const cur = account === 'bank' ? m.bank : m.cash;
+        const diff = Math.round((actual - cur) * 100) / 100;
+        const note = document.getElementById('syncNote').value.trim();
+
+        if (Math.abs(diff) < 0.01) {
+          closeModal('syncModal');
+          showToast('Balance already matches!');
+          return;
+        }
+
+        if (diff < 0) {
+          state.transactions.push({
+            id: uid(),
+            date: todayStr(),
+            type: 'expense',
+            source: null,
+            expenseKind: 'variable',
+            category: account === 'cash' ? 'Untracked Cash' : 'Bank Adjustment',
+            account,
+            amount: Math.abs(diff),
+            fee: 0,
+            note: note || 'Wallet reconcile sync'
+          });
+        } else {
+          state.transactions.push({
+            id: uid(),
+            date: todayStr(),
+            type: 'adjustment',
+            source: null,
+            expenseKind: null,
+            category: 'Balance Sync',
+            account,
+            amount: diff,
+            fee: 0,
+            note: note || 'Wallet reconcile sync'
+          });
+        }
+        saveState();
+        closeModal('syncModal');
+        render();
+        pulseCard(account === 'bank' ? 'cardBank' : 'cardWallet');
+        showToast(`${account === 'bank' ? 'Bank' : 'Wallet'} synced to ${formatDH(actual)}`);
+      });
+
+      document.getElementById('pendingForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const client = document.getElementById('pendingClient').value.trim();
+        const amount = Math.round(parseFloat(document.getElementById('pendingAmount').value) * 100) / 100;
+        const expectedDate = document.getElementById('pendingExpectedDate').value;
+        const origCurrency = document.getElementById('pendingOrigCurrency').value;
+        const origAmt = parseFloat(document.getElementById('pendingOrigAmount').value);
+        const note = document.getElementById('pendingNote').value.trim();
+        if (!client || !amount || amount <= 0) return;
+
+        state.pending = state.pending || [];
+        state.pending.push({
+          id: uid(),
+          client,
+          amount,
+          origCurrency,
+          origAmount: origAmt > 0 ? origAmt : null,
+          expectedDate,
+          note
+        });
+        saveState();
+        closeModal('pendingModal');
+        render();
+        showToast('Pending freelance added');
+      });
+
+      document.querySelectorAll('input[name="incomeSource"]').forEach(r => {
+        r.addEventListener('change', updateFreelanceFxVisibility);
+      });
+
+      document.getElementById('txForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const editId = document.getElementById('txEditId').value;
+        const type = document.getElementById('txFormType').value;
+        const amount = Math.round(parseFloat(document.getElementById('txAmount').value) * 100) / 100;
+        const date = document.getElementById('txDate').value;
+        const account = document.querySelector('input[name="txAccount"]:checked').value;
+        const note = document.getElementById('txNote').value.trim();
+
+        if (!amount || amount <= 0) return;
+
+        const record = { id: editId || uid(), date, type, account, amount, fee: 0, note };
+
+        if (type === 'income') {
+          const src = document.querySelector('input[name="incomeSource"]:checked').value;
+          record.source = src;
+          record.category = src === 'salary' ? 'Salary' : 'Freelance';
+          record.expenseKind = null;
+          record.origCurrency = src === 'freelance' ? document.getElementById('txOrigCurrency').value : 'MAD';
+          const origAmt = parseFloat(document.getElementById('txOrigAmount').value);
+          record.origAmount = (src === 'freelance' && origAmt > 0) ? origAmt : null;
+        } else {
+          record.source = null;
+          record.expenseKind = document.querySelector('input[name="expenseKind"]:checked').value;
+          record.category = document.getElementById('txCategory').value;
+          if (!editId && !payingInst) { state.lastCategory = record.category; state.lastExpenseAccount = account; }
+        }
+
+        const old = state.transactions.find(t => t.id === editId);
+        const link = old && old.instId ? { planId: old.planId, instId: old.instId } : (!editId && type === 'expense' ? payingInst : null);
+        if (link) {
+          Object.assign(record, link);
+          const inst = state.plans.find(p => p.id === link.planId)?.installments.find(i => i.id === link.instId);
+          if (inst) { inst.amount = amount; inst.paidDate = date; }
+          payingInst = null;
+        }
+
+        const pendingId = document.getElementById('txPendingId').value;
+        if (editId) {
+          const idx = state.transactions.findIndex(t => t.id === editId);
+          if (idx !== -1) state.transactions[idx] = record;
+          showToast('Transaction updated');
+        } else {
+          state.transactions.push(record);
+          if (pendingId) {
+            state.pending = (state.pending || []).filter(p => p.id !== pendingId);
+            showToast('Pending freelance received!');
+          } else {
+            showToast(type === 'income' ? 'Income added' : 'Expense added');
+          }
+        }
+
+        if (state.selectedMonth !== 'all' && !date.startsWith(state.selectedMonth)) {
+          state.selectedMonth = date.slice(0, 7);
+        }
+        saveState();
+        closeModal('txModal');
+        render();
+        pulseCard(account === 'bank' ? 'cardBank' : 'cardWallet');
+      });
+
+      document.querySelectorAll('.atm-preset').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.getElementById('atmAmount').value = btn.dataset.atmPreset;
+        });
+      });
+      document.getElementById('btnAtmMax').addEventListener('click', () => {
+        const m = computeMetrics();
+        document.getElementById('atmAmount').value = m.withdrawableBank;
+      });
+      document.getElementById('btnAtmFee6').addEventListener('click', () => {
+        document.getElementById('atmFee').value = '6';
+      });
+
+      document.getElementById('atmForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const m = computeMetrics();
+        const amt = Number(document.getElementById('atmAmount').value);
+        const fee = Math.max(0, Number(document.getElementById('atmFee').value) || 0);
+        const date = document.getElementById('atmDate').value;
+        const errEl = document.getElementById('atmError');
+
+        if (!amt || amt < 100 || amt % 100 !== 0) {
+          errEl.textContent = 'ATM withdrawals must be in multiples of 100 DH (100, 200, 300...).';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        if (amt > m.withdrawableBank) {
+          errEl.textContent = `You can withdraw at most ${formatDH(m.withdrawableBank)} from your bank right now.`;
+          errEl.classList.remove('hidden');
+          return;
+        }
+        if (amt + fee > m.bank) {
+          errEl.textContent = `Not enough bank balance to cover ${formatDH(amt)} + ${formatDH(fee)} fee.`;
+          errEl.classList.remove('hidden');
+          return;
+        }
+
+        errEl.classList.add('hidden');
+        state.transactions.push({
+          id: uid(),
+          date,
+          type: 'atm_withdrawal',
+          source: null,
+          category: 'ATM Withdrawal',
+          expenseKind: null,
+          account: 'bank',
+          amount: amt,
+          fee,
+          note: `ATM cash out (${amt / 100} x 100 DH)`
+        });
+        saveState();
+        closeModal('atmModal');
+        render();
+        pulseCard('cardBank');
+        pulseCard('cardWallet');
+        showToast(`Moved ${formatDH(amt)} to Wallet Cash`);
+      });
+
+      document.getElementById('loanForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const direction = document.querySelector('input[name="loanDirection"]:checked').value;
+        const person = document.getElementById('loanPerson').value.trim();
+        const amount = Math.round(parseFloat(document.getElementById('loanAmount').value) * 100) / 100;
+        const date = document.getElementById('loanDate').value;
+        const dueDate = document.getElementById('loanDueDate').value;
+        const account = document.getElementById('loanAccount').value;
+        const affectBalance = document.getElementById('loanAffectBalance').checked;
+        const note = document.getElementById('loanNote').value.trim();
+
+        if (!person || !amount || amount <= 0) return;
+
+        const loanId = uid();
+        state.loans.push({ id: loanId, direction, person, amount, date, dueDate, note, affectBalance, account, payments: [] });
+
+        if (affectBalance) {
+          state.transactions.push({
+            id: uid(),
+            date,
+            type: 'loan_event',
+            loanId,
+            loanDirection: direction === 'owe' ? 'borrow' : 'lend',
+            source: null,
+            category: direction === 'owe' ? `Loan from ${person}` : `Lent to ${person}`,
+            expenseKind: null,
+            account,
+            amount,
+            fee: 0,
+            note: note || 'Interest-free friend loan'
+          });
+        }
+
+        saveState();
+        closeModal('loanModal');
+        state.loansSubTab = direction;
+        saveState();
+        render();
+        pulseCard('cardDebt');
+        showToast('Friend loan recorded');
+      });
+
+      document.getElementById('btnRepayFull').addEventListener('click', () => {
+        const loan = state.loans.find(l => l.id === document.getElementById('repayLoanId').value);
+        if (!loan) return;
+        const paid = (loan.payments || []).reduce((s, p) => s + (Number(p.amount) || 0), 0);
+        document.getElementById('repayAmount').value = Math.max(0, Math.round((loan.amount - paid) * 100) / 100);
+      });
+
+      document.getElementById('repayForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const loanId = document.getElementById('repayLoanId').value;
+        const loan = state.loans.find(l => l.id === loanId);
+        if (!loan) return;
+
+        const paid = (loan.payments || []).reduce((s, p) => s + (Number(p.amount) || 0), 0);
+        const rem = Math.max(0, Math.round((loan.amount - paid) * 100) / 100);
+        const amt = Math.round(parseFloat(document.getElementById('repayAmount').value) * 100) / 100;
+        const date = document.getElementById('repayDate').value;
+        const account = document.getElementById('repayAccount').value;
+        const affectBalance = document.getElementById('repayAffectBalance').checked;
+        const note = document.getElementById('repayNote').value.trim();
+        const errEl = document.getElementById('repayError');
+
+        if (!amt || amt <= 0 || amt > rem + 0.005) {
+          errEl.textContent = `Enter an amount between 0.01 and ${formatDH(rem)}.`;
+          errEl.classList.remove('hidden');
+          return;
+        }
+
+        const paymentId = uid();
+        loan.payments = loan.payments || [];
+        loan.payments.push({ id: paymentId, date, amount: amt, account, affectBalance, note });
+
+        if (affectBalance) {
+          state.transactions.push({
+            id: uid(),
+            date,
+            type: 'loan_event',
+            loanId: loan.id,
+            paymentId,
+            loanDirection: loan.direction === 'owe' ? 'repay_owe' : 'repay_owed',
+            source: null,
+            category: loan.direction === 'owe' ? `Repaid ${loan.person}` : `${loan.person} repaid`,
+            expenseKind: null,
+            account,
+            amount: amt,
+            fee: 0,
+            note: note || 'Loan repayment'
+          });
+        }
+
+        saveState();
+        closeModal('repayModal');
+        render();
+        pulseCard('cardDebt');
+        showToast('Repayment recorded');
+      });
+
+      document.getElementById('goalForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const editId = document.getElementById('goalEditId').value;
+        const name = document.getElementById('goalName').value.trim();
+        const target = Math.max(1, Number(document.getElementById('goalTarget').value) || 0);
+        const saved = Math.max(0, Number(document.getElementById('goalSaved').value) || 0);
+        const note = document.getElementById('goalNote').value.trim();
+        if (!name) return;
+
+        if (editId) {
+          const g = state.goals.find(x => x.id === editId);
+          if (g) { g.name = name; g.target = target; g.saved = saved; g.note = note; }
+          showToast('Goal updated');
+        } else {
+          state.goals.push({ id: uid(), name, target, saved, note });
+          showToast('Savings goal added');
+        }
+        saveState();
+        closeModal('goalModal');
+        render();
+      });
+
+      document.getElementById('txSearch').addEventListener('input', (e) => {
+        state.txFilter.search = e.target.value;
+        render();
+      });
+      document.getElementById('txTypeFilter').addEventListener('change', (e) => {
+        state.txFilter.type = e.target.value;
+        render();
+      });
+      document.getElementById('txAccountFilter').addEventListener('change', (e) => {
+        state.txFilter.account = e.target.value;
+        render();
+      });
+
+      document.addEventListener('click', (e) => {
+        const syncBtn = e.target.closest('[data-sync-account]');
+        if (syncBtn) {
+          openSyncModal(syncBtn.dataset.syncAccount);
+          return;
+        }
+
+        const recPendBtn = e.target.closest('[data-receive-pending]');
+        if (recPendBtn) {
+          const item = (state.pending || []).find(p => p.id === recPendBtn.dataset.receivePending);
+          if (item) openTxModal('income', null, item);
+          return;
+        }
+
+        const delPendBtn = e.target.closest('[data-delete-pending]');
+        if (delPendBtn) {
+          const id = delPendBtn.dataset.deletePending;
+          removeWithUndo('Pending item removed', () => {
+            state.pending = (state.pending || []).filter(p => p.id !== id);
+          });
+          return;
+        }
+
+        const copyLoanBtn = e.target.closest('[data-copy-loan]');
+        if (copyLoanBtn) {
+          const loan = state.loans.find(l => l.id === copyLoanBtn.dataset.copyLoan);
+          if (loan) {
+            const paid = (loan.payments || []).reduce((s, p) => s + (Number(p.amount) || 0), 0);
+            const rem = Math.max(0, Math.round((loan.amount - paid) * 100) / 100);
+            const lastPay = (loan.payments || []).length ? loan.payments[loan.payments.length - 1] : null;
+            const status = rem <= 0 ? 'Settled' : `${formatDH(rem)} left`;
+            const lastPart = lastPay ? ` | Last payment: ${formatDH(lastPay.amount)} on ${lastPay.date}` : '';
+            const msg = `Loan recap (${loan.person}): Total ${formatDH(loan.amount)} | Paid ${formatDH(paid)} | ${status}${lastPart}`;
+            copyToClipboard(msg);
+          }
+          return;
+        }
+
+        const editTxBtn = e.target.closest('[data-edit-tx]');
+        if (editTxBtn) {
+          const tx = state.transactions.find(t => t.id === editTxBtn.dataset.editTx);
+          if (tx) openTxModal(tx.type, tx);
+          return;
+        }
+
+        const delTxBtn = e.target.closest('[data-delete-tx]');
+        if (delTxBtn) {
+          const tx = state.transactions.find(t => t.id === delTxBtn.dataset.deleteTx);
+          if (!tx) return;
+          const startsLoan = tx.type === 'loan_event' && (tx.loanDirection === 'borrow' || tx.loanDirection === 'lend');
+          if (startsLoan && state.loans.some(l => l.id === tx.loanId)) {
+            showToast('This belongs to a loan. Delete it from the Loans tab.');
+            return;
+          }
+          removeWithUndo(tx.paymentId ? 'Repayment deleted' : 'Entry deleted', () => {
+            state.transactions = state.transactions.filter(t => t.id !== tx.id);
+            if (tx.instId) {
+              const inst = state.plans.find(p => p.id === tx.planId)?.installments.find(i => i.id === tx.instId);
+              if (inst) inst.paidDate = null;
+            }
+            if (tx.paymentId) {
+              const loan = state.loans.find(l => l.id === tx.loanId);
+              if (loan) loan.payments = loan.payments.filter(p => p.id !== tx.paymentId);
+            }
+          });
+          return;
+        }
+
+        const repayBtn = e.target.closest('[data-repay-loan]');
+        if (repayBtn) {
+          openRepayModal(repayBtn.dataset.repayLoan);
+          return;
+        }
+
+        const delLoanBtn = e.target.closest('[data-delete-loan]');
+        if (delLoanBtn) {
+          const id = delLoanBtn.dataset.deleteLoan;
+          openConfirm('Delete Friend Loan?', 'This deletes the loan, its repayment history, and any linked balance transfers.', () => {
+            state.loans = state.loans.filter(l => l.id !== id);
+            state.transactions = state.transactions.filter(t => t.loanId !== id);
+            saveState();
+            render();
+            showToast('Loan deleted');
+          });
+          return;
+        }
+
+        const editGoalBtn = e.target.closest('[data-edit-goal]');
+        if (editGoalBtn) {
+          const g = state.goals.find(x => x.id === editGoalBtn.dataset.editGoal);
+          if (g) openGoalModal(g);
+          return;
+        }
+
+        const delGoalBtn = e.target.closest('[data-delete-goal]');
+        if (delGoalBtn) {
+          const id = delGoalBtn.dataset.deleteGoal;
+          openConfirm('Delete Goal?', 'Remove this savings goal? Your Cash/Bank balance stays unchanged.', () => {
+            state.goals = state.goals.filter(x => x.id !== id);
+            saveState();
+            render();
+            showToast('Goal deleted');
+          });
+          return;
+        }
+
+        const bumpGoalBtn = e.target.closest('[data-goal-bump]');
+        if (bumpGoalBtn) {
+          const g = state.goals.find(x => x.id === bumpGoalBtn.dataset.goalBump);
+          const input = document.querySelector(`[data-goal-input="${bumpGoalBtn.dataset.goalBump}"]`);
+          const amt = parseFloat(input.value);
+          if (!g || !(amt > 0)) { input.focus(); showToast('Type an amount first'); return; }
+          g.saved = Math.max(0, Math.round((g.saved + amt * Number(bumpGoalBtn.dataset.sign)) * 100) / 100);
+          saveState();
+          render();
+        }
+      });
+
+      document.getElementById('btnConfirmCancel').addEventListener('click', () => {
+        pendingConfirmFn = null;
+        closeModal('confirmModal');
+      });
+      document.getElementById('btnConfirmOk').addEventListener('click', () => {
+        const fn = pendingConfirmFn;
+        pendingConfirmFn = null;
+        closeModal('confirmModal');
+        if (fn) fn();
+      });
+
+      function showLastBackup() {
+        document.getElementById('lastBackup').textContent = state.lastBackup ? `Last backup: ${niceDate(state.lastBackup)}` : 'No backup exported yet.';
+      }
+
+      function downloadFile(content, filename, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      document.getElementById('btnExportJson').addEventListener('click', () => {
+        state.lastBackup = todayStr();
+        saveState();
+        downloadFile(JSON.stringify(state, null, 2), `dirhamflow-backup-${todayStr()}.json`, 'application/json');
+        showToast('JSON backup downloaded');
+        showLastBackup();
+      });
+
+      document.getElementById('inputImportJson').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(reader.result);
+            if (!parsed || !Array.isArray(parsed.transactions) || !Array.isArray(parsed.loans)) {
+              showToast('Invalid backup file');
+              return;
+            }
+            openConfirm('Replace your data?', 'Everything here now will be replaced by the backup file, on every synced device.', () => {
+            state = parsed;
+            if (!Array.isArray(state.goals)) state.goals = [];
+            if (!Array.isArray(state.pending)) state.pending = [];
+            if (!Array.isArray(state.plans)) state.plans = [];
+            if (!state.chartMode) state.chartMode = 'trend';
+            if (!state.txFilter) state.txFilter = { type: 'all', account: 'all', search: '' };
+            saveState();
+            closeModal('backupModal');
+            render();
+            showToast('Backup restored!');
+            });
+          } catch (err) {
+            showToast('Could not read JSON file');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      document.getElementById('btnExportCsv').addEventListener('click', () => {
+        const headers = ['Date', 'Type', 'Source/Kind', 'Category', 'Account', 'Amount (DH)', 'Fee (DH)', 'Orig Currency', 'Orig Amount', 'Note'];
+        const rows = state.transactions.map(t => [
+          t.date,
+          t.type,
+          t.source || t.expenseKind || t.loanDirection || '',
+          t.category || '',
+          t.account || '',
+          t.amount,
+          t.fee || 0,
+          t.origCurrency || 'MAD',
+          t.origAmount || '',
+          t.note || ''
+        ].map(v => /[",\n\r]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v));
+        const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+        downloadFile('\uFEFF' + csv, `dirhamflow-transactions-${todayStr()}.csv`, 'text/csv;charset=utf-8;');
+        showToast('CSV exported');
+      });
+
+      document.getElementById('btnLoadDemoFromModal').addEventListener('click', () => {
+        closeModal('backupModal');
+        if (window.DFSync && window.DFSync.active()) { showToast('Sample data is off while sync is on'); return; }
+        openConfirm('Load sample data?', 'This replaces all your entries, loans and goals with examples. Export a backup first if you want to keep them.', () => {
+          state = createSampleState();
+          saveState();
+          render();
+          showToast('Sample data loaded');
+        });
+      });
+
+      document.getElementById('btnResetAll').addEventListener('click', () => {
+        closeModal('backupModal');
+        openConfirm('Reset All Data to 0 DH?', 'This permanently wipes all entries, loans, plans and goals. If you are signed in, it wipes them on your other devices too.', () => {
+          if (window.DFSync) window.DFSync.unlink();
+          state = createEmptyState();
+          saveState();
+          render();
+          showToast('All data reset to 0 DH');
+        });
+      });
+
+      window.DF = {
+        state: () => state,
+        render,
+        saveLocal: () => localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
+      };
+      render();
+    })();
+  </script>
+  <script src="firebase-config.js"></script>
+  <script src="sync.js"></script>
+  <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');</script>
+</body>
+</html>
